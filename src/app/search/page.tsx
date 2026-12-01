@@ -6,13 +6,18 @@ import {
   BedDouble,
   Check,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ChevronUp,
+  Expand,
+  Images,
   Info,
   Maximize2,
   Users,
   X,
 } from 'lucide-react';
 import { GuestHeader } from '@/components/GuestHeader';
+import { RoomGalleryLightbox } from '@/components/RoomGalleryLightbox';
 import { SearchBox } from '@/components/SearchBox';
 import {
   addDays,
@@ -46,6 +51,7 @@ function SearchContent() {
   const [error, setError] = useState('');
   const [selectedDetail, setSelectedDetail] = useState<SearchResultItem | null>(null);
   const [activePhotoIdx, setActivePhotoIdx] = useState(0);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
   const [expandedRateId, setExpandedRateId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -165,8 +171,9 @@ function SearchContent() {
                   <span className="absolute top-3 left-3 bg-[#1F4E46] text-white text-xs font-semibold px-2.5 py-1 rounded-lg shadow-sm">
                     ว่าง {item.availableCount} ห้อง
                   </span>
-                  <span className="absolute bottom-3 right-3 bg-black/65 text-white text-[11px] px-2.5 py-1 rounded-lg backdrop-blur-sm">
-                    ดูรายละเอียด & รูปภาพ
+                  <span className="absolute bottom-3 right-3 bg-black/70 text-white text-[11px] font-medium px-2.5 py-1 rounded-lg backdrop-blur-sm inline-flex items-center gap-1.5">
+                    <Images className="w-3.5 h-3.5" />
+                    ดูรูป ({roomType.images.length})
                   </span>
                 </button>
 
@@ -302,34 +309,89 @@ function SearchContent() {
             className="bg-white w-full sm:max-w-xl max-h-[92vh] rounded-t-3xl sm:rounded-3xl overflow-hidden flex flex-col shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="relative h-56 sm:h-64 bg-[#EAE5DC] shrink-0">
+            <div className="relative h-60 sm:h-72 bg-[#1C1917] shrink-0 group">
               <img
                 src={selectedDetail.roomType.images[activePhotoIdx] || selectedDetail.roomType.images[0]}
                 alt={selectedDetail.roomType.name}
-                className="w-full h-full object-cover"
+                onClick={() => setLightboxOpen(true)}
+                className="w-full h-full object-cover cursor-zoom-in"
               />
-              <button
-                type="button"
-                onClick={() => setSelectedDetail(null)}
-                className="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/60 text-white flex items-center justify-center cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              <div className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black/50 to-transparent pointer-events-none" />
+              <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />
+
+              <span className="absolute top-3 left-3 bg-black/65 backdrop-blur-sm text-white text-xs font-medium px-2.5 py-1 rounded-lg">
+                {activePhotoIdx + 1} / {selectedDetail.roomType.images.length}
+              </span>
+
+              <div className="absolute top-3 right-3 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setLightboxOpen(true)}
+                  className="h-9 px-3 rounded-full bg-black/65 hover:bg-black/80 text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Expand className="w-3.5 h-3.5" />
+                  เต็มจอ
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedDetail(null)}
+                  className="w-9 h-9 rounded-full bg-black/65 hover:bg-black/80 text-white flex items-center justify-center cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
               {selectedDetail.roomType.images.length > 1 && (
-                <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5">
-                  {selectedDetail.roomType.images.map((img, idx) => (
-                    <button
-                      key={img}
-                      type="button"
-                      onClick={() => setActivePhotoIdx(idx)}
-                      className={`w-2.5 h-2.5 rounded-full transition cursor-pointer ${
-                        idx === activePhotoIdx ? 'bg-white scale-110' : 'bg-white/50'
-                      }`}
-                    />
-                  ))}
-                </div>
+                <>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setActivePhotoIdx(
+                        (i) =>
+                          (i - 1 + selectedDetail.roomType.images.length) %
+                          selectedDetail.roomType.images.length
+                      )
+                    }
+                    className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/55 hover:bg-black/80 text-white flex items-center justify-center cursor-pointer"
+                    aria-label="รูปก่อนหน้า"
+                  >
+                    <ChevronLeft className="w-5 h-5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setActivePhotoIdx(
+                        (i) => (i + 1) % selectedDetail.roomType.images.length
+                      )
+                    }
+                    className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/55 hover:bg-black/80 text-white flex items-center justify-center cursor-pointer"
+                    aria-label="รูปถัดไป"
+                  >
+                    <ChevronRight className="w-5 h-5" />
+                  </button>
+                </>
               )}
             </div>
+
+            {/* Thumbnail Strip inside Modal */}
+            {selectedDetail.roomType.images.length > 1 && (
+              <div className="px-4 py-2.5 bg-[#FAF8F5] border-b border-[#ECE7DE] flex gap-2 overflow-x-auto shrink-0">
+                {selectedDetail.roomType.images.map((img, idx) => (
+                  <button
+                    key={`${img.slice(0, 32)}-${idx}`}
+                    type="button"
+                    onClick={() => setActivePhotoIdx(idx)}
+                    className={`w-16 h-11 rounded-lg overflow-hidden shrink-0 border-2 transition cursor-pointer ${
+                      idx === activePhotoIdx
+                        ? 'border-[#1F4E46] opacity-100'
+                        : 'border-transparent opacity-60 hover:opacity-100'
+                    }`}
+                  >
+                    <img src={img} alt={`รูปที่ ${idx + 1}`} className="w-full h-full object-cover" />
+                  </button>
+                ))}
+              </div>
+            )}
 
             <div className="p-5 overflow-y-auto space-y-4">
               <div>
@@ -409,6 +471,14 @@ function SearchContent() {
           </div>
         </div>
       )}
+
+      <RoomGalleryLightbox
+        open={lightboxOpen && Boolean(selectedDetail)}
+        images={selectedDetail?.roomType.images || []}
+        title={selectedDetail?.roomType.name}
+        initialIndex={activePhotoIdx}
+        onClose={() => setLightboxOpen(false)}
+      />
     </div>
   );
 }

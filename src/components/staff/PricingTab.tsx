@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { formatThaiDate } from '@/lib/pricing';
+import { RoomGalleryLightbox } from '@/components/RoomGalleryLightbox';
 import type { HolidayPeriod, Room, RoomType } from '@/lib/types';
 
 type SubTab = 'room_types' | 'rooms' | 'holidays';
@@ -64,6 +65,11 @@ export function PricingTab({ onUpdated }: { onUpdated?: () => void }) {
   const [photoUrlInputs, setPhotoUrlInputs] = useState<Record<string, string>>({});
   const [amenityInputs, setAmenityInputs] = useState<Record<string, string>>({});
   const [uploadingFor, setUploadingFor] = useState<string | null>(null);
+  const [previewGallery, setPreviewGallery] = useState<{
+    images: string[];
+    title: string;
+    index: number;
+  } | null>(null);
 
   // Create new room type modal
   const [showNewTypeModal, setShowNewTypeModal] = useState(false);
@@ -464,7 +470,14 @@ export function PricingTab({ onUpdated }: { onUpdated?: () => void }) {
                       key={`${rt.id}-img-${idx}`}
                       className="group relative rounded-xl overflow-hidden border border-[#E7E2D8] bg-[#FAF8F5] aspect-video"
                     >
-                      <img src={img} alt={`${rt.name} ${idx + 1}`} className="w-full h-full object-cover" />
+                      <img
+                        src={img}
+                        alt={`${rt.name} ${idx + 1}`}
+                        onClick={() =>
+                          setPreviewGallery({ images: rt.images, title: rt.name, index: idx })
+                        }
+                        className="w-full h-full object-cover cursor-zoom-in"
+                      />
                       {idx === 0 && (
                         <span className="absolute top-1.5 left-1.5 bg-[#1F4E46] text-white text-[10px] font-semibold px-2 py-0.5 rounded-md flex items-center gap-1">
                           <Star className="w-2.5 h-2.5 fill-current" /> รูปปก
@@ -999,6 +1012,14 @@ export function PricingTab({ onUpdated }: { onUpdated?: () => void }) {
           </form>
         </div>
       )}
+
+      <RoomGalleryLightbox
+        open={Boolean(previewGallery)}
+        images={previewGallery?.images || []}
+        title={previewGallery?.title}
+        initialIndex={previewGallery?.index || 0}
+        onClose={() => setPreviewGallery(null)}
+      />
     </div>
   );
 }
