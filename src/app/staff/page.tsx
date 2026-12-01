@@ -30,7 +30,7 @@ const NAV_ITEMS: Array<{ id: TabId; label: string; icon: typeof LayoutDashboard 
   { id: 'calendar', label: 'ปฏิทิน 15 ห้อง', icon: CalendarDays },
   { id: 'walkin', label: 'จอง Walk-in', icon: UserPlus },
   { id: 'rooms', label: 'สถานะห้อง', icon: BedDouble },
-  { id: 'pricing', label: 'ราคาและห้อง', icon: Tag },
+  { id: 'pricing', label: 'จัดการห้อง & ราคา', icon: Tag },
   { id: 'reports', label: 'รายงาน', icon: BarChart3 },
 ];
 
@@ -209,7 +209,7 @@ export default function StaffBackofficePage() {
           <RoomStatusTab refreshKey={refreshKey} onUpdated={triggerRefresh} />
         )}
 
-        {activeTab === 'pricing' && <PricingTab />}
+        {activeTab === 'pricing' && <PricingTab onUpdated={triggerRefresh} />}
 
         {activeTab === 'reports' && <ReportsTab refreshKey={refreshKey} />}
       </main>
