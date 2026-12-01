@@ -10,6 +10,7 @@ import {
   ExternalLink,
   LayoutDashboard,
   LogOut,
+  Settings,
   Sun,
   Tag,
   UserPlus,
@@ -20,18 +21,27 @@ import { DashboardTab } from '@/components/staff/DashboardTab';
 import { PricingTab } from '@/components/staff/PricingTab';
 import { ReportsTab } from '@/components/staff/ReportsTab';
 import { RoomStatusTab } from '@/components/staff/RoomStatusTab';
+import { SettingsTab } from '@/components/staff/SettingsTab';
 import { WalkInTab } from '@/components/staff/WalkInTab';
 import { HOTEL_INFO, type Room, type StaffSession } from '@/lib/types';
 
-type TabId = 'dashboard' | 'calendar' | 'walkin' | 'rooms' | 'pricing' | 'reports';
+type TabId =
+  | 'dashboard'
+  | 'calendar'
+  | 'walkin'
+  | 'rooms'
+  | 'pricing'
+  | 'reports'
+  | 'settings';
 
 const NAV_ITEMS: Array<{ id: TabId; label: string; icon: typeof LayoutDashboard }> = [
   { id: 'dashboard', label: 'Dashboard วันนี้', icon: LayoutDashboard },
-  { id: 'calendar', label: 'ปฏิทิน 15 ห้อง', icon: CalendarDays },
+  { id: 'calendar', label: 'ปฏิทินห้องพัก', icon: CalendarDays },
   { id: 'walkin', label: 'จอง Walk-in', icon: UserPlus },
   { id: 'rooms', label: 'สถานะห้อง', icon: BedDouble },
   { id: 'pricing', label: 'จัดการห้อง & ราคา', icon: Tag },
   { id: 'reports', label: 'รายงาน', icon: BarChart3 },
+  { id: 'settings', label: 'ตั้งค่าโรงแรม', icon: Settings },
 ];
 
 export default function StaffBackofficePage() {
@@ -42,6 +52,18 @@ export default function StaffBackofficePage() {
   const [selectedBookingId, setSelectedBookingId] = useState<number | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [walkInPreset, setWalkInPreset] = useState<{ room?: Room; date?: string } | null>(null);
+  const [brand, setBrand] = useState({ name: HOTEL_INFO.name, logo_url: '' });
+
+  useEffect(() => {
+    fetch('/api/hotel-settings')
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.settings) {
+          setBrand({ name: d.settings.name, logo_url: d.settings.logo_url || '' });
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     fetch('/api/staff/me')
@@ -78,11 +100,19 @@ export default function StaffBackofficePage() {
       {/* Tablet / Desktop Left Sidebar */}
       <aside className="hidden md:flex md:w-60 lg:w-64 bg-[#1C1917] text-[#E7E2D8] flex-col shrink-0 sticky top-0 h-screen">
         <div className="p-5 border-b border-white/10 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#1F4E46] text-[#F5E6C8] flex items-center justify-center shrink-0">
-            <Sun className="w-5 h-5" />
-          </div>
+          {brand.logo_url ? (
+            <img
+              src={brand.logo_url}
+              alt={brand.name}
+              className="w-10 h-10 rounded-xl object-contain bg-white p-0.5 shrink-0"
+            />
+          ) : (
+            <div className="w-10 h-10 rounded-xl bg-[#1F4E46] text-[#F5E6C8] flex items-center justify-center shrink-0">
+              <Sun className="w-5 h-5" />
+            </div>
+          )}
           <div className="min-w-0">
-            <div className="font-bold text-sm text-white truncate">{HOTEL_INFO.name}</div>
+            <div className="font-bold text-sm text-white truncate">{brand.name}</div>
             <div className="text-[11px] text-[#A8A29E]">Front Desk Tablet</div>
           </div>
         </div>
@@ -137,9 +167,17 @@ export default function StaffBackofficePage() {
       {/* Mobile / Portrait-Tablet Top Header + Horizontal Tabs */}
       <header className="md:hidden sticky top-0 z-30 bg-[#1C1917] text-white">
         <div className="px-4 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Sun className="w-5 h-5 text-[#F5E6C8]" />
-            <span className="font-bold text-sm">หลังบ้านพนักงาน</span>
+          <div className="flex items-center gap-2 min-w-0">
+            {brand.logo_url ? (
+              <img
+                src={brand.logo_url}
+                alt={brand.name}
+                className="w-7 h-7 rounded-lg object-contain bg-white p-0.5 shrink-0"
+              />
+            ) : (
+              <Sun className="w-5 h-5 text-[#F5E6C8] shrink-0" />
+            )}
+            <span className="font-bold text-sm truncate">{brand.name}</span>
           </div>
           <div className="flex items-center gap-2">
             <Link href="/" className="text-xs text-[#F5E6C8] px-2 py-1 rounded bg-white/10">
@@ -212,6 +250,12 @@ export default function StaffBackofficePage() {
         {activeTab === 'pricing' && <PricingTab onUpdated={triggerRefresh} />}
 
         {activeTab === 'reports' && <ReportsTab refreshKey={refreshKey} />}
+
+        {activeTab === 'settings' && (
+          <SettingsTab
+            onSaved={(s) => setBrand({ name: s.name, logo_url: s.logo_url || '' })}
+          />
+        )}
       </main>
 
       {/* Shared Booking Detail Drawer */}

@@ -15,9 +15,8 @@ import {
 } from 'lucide-react';
 import { GuestHeader } from '@/components/GuestHeader';
 import { SearchBox } from '@/components/SearchBox';
-import { getRoomTypes } from '@/lib/db';
+import { getHotelSettings, getRoomTypes } from '@/lib/db';
 import { addDays, formatBaht, getTodayISO } from '@/lib/pricing';
-import { HOTEL_INFO } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,20 +30,20 @@ const HIGHLIGHTS = [
 ];
 
 export default async function HomePage() {
-  const roomTypes = await getRoomTypes();
+  const [roomTypes, settings] = await Promise.all([getRoomTypes(), getHotelSettings()]);
   const today = getTodayISO();
   const defaultOut = addDays(today, 2);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF8F5]">
-      <GuestHeader />
+      <GuestHeader initialSettings={settings} />
 
       {/* Hero Section */}
       <section className="relative">
         <div className="relative h-[340px] sm:h-[420px] w-full overflow-hidden">
           <img
-            src="/images/hero.jpg"
-            alt={HOTEL_INFO.name}
+            src={settings.hero_image || '/images/hero.jpg'}
+            alt={settings.name}
             className="w-full h-full object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/35 to-black/15" />
@@ -52,21 +51,21 @@ export default async function HomePage() {
           <div className="absolute inset-0 max-w-5xl mx-auto px-4 flex flex-col justify-end pb-14 sm:pb-16 text-white">
             <div className="inline-flex items-center gap-1.5 bg-white/20 backdrop-blur-md px-3 py-1 rounded-full text-xs font-medium w-fit mb-3">
               <Star className="w-3.5 h-3.5 text-[#FBBF24] fill-[#FBBF24]" />
-              <span>4.9 (320+ รีวิว) · บูทีคโฮเทล 15 ห้อง</span>
+              <span>4.9 (320+ รีวิว) · บูทีคโฮเทล</span>
             </div>
             <h1 className="text-2xl sm:text-4xl font-bold tracking-tight leading-tight">
-              {HOTEL_INFO.name}
+              {settings.name}
             </h1>
             <p className="text-sm sm:text-base text-white/90 mt-1.5 max-w-xl">
-              {HOTEL_INFO.tagline}
+              {settings.tagline}
             </p>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-white/85 mt-3">
               <span className="inline-flex items-center gap-1">
-                <MapPin className="w-3.5 h-3.5" /> นิมมานเหมินท์ เชียงใหม่
+                <MapPin className="w-3.5 h-3.5" /> {settings.address}
               </span>
               <span className="inline-flex items-center gap-1">
-                <Clock className="w-3.5 h-3.5" /> เช็กอิน {HOTEL_INFO.checkInTime} · เช็กเอาต์{' '}
-                {HOTEL_INFO.checkOutTime}
+                <Clock className="w-3.5 h-3.5" /> เช็กอิน {settings.check_in_time} · เช็กเอาต์{' '}
+                {settings.check_out_time}
               </span>
             </div>
           </div>
@@ -186,18 +185,18 @@ export default async function HomePage() {
       <footer className="mt-auto bg-[#1C1917] text-[#E7E2D8]">
         <div className="max-w-5xl mx-auto px-4 py-8 grid grid-cols-1 sm:grid-cols-2 gap-6">
           <div>
-            <h3 className="font-bold text-white text-base">{HOTEL_INFO.name}</h3>
-            <p className="text-xs text-[#A8A29E] mt-1">{HOTEL_INFO.address}</p>
+            <h3 className="font-bold text-white text-base">{settings.name}</h3>
+            <p className="text-xs text-[#A8A29E] mt-1">{settings.address}</p>
             <div className="flex flex-wrap gap-4 mt-3 text-xs text-[#D6D3D1]">
               <span className="inline-flex items-center gap-1.5">
-                <Phone className="w-3.5 h-3.5 text-[#B88A44]" /> {HOTEL_INFO.phone}
+                <Phone className="w-3.5 h-3.5 text-[#B88A44]" /> {settings.phone}
               </span>
-              <span>LINE: {HOTEL_INFO.lineId}</span>
+              <span>LINE: {settings.line_id}</span>
             </div>
           </div>
           <div className="sm:text-right flex flex-col sm:items-end justify-between gap-2 text-xs text-[#A8A29E]">
             <div>
-              เช็กอิน {HOTEL_INFO.checkInTime} น. · เช็กเอาต์ {HOTEL_INFO.checkOutTime} น.
+              เช็กอิน {settings.check_in_time} น. · เช็กเอาต์ {settings.check_out_time} น.
             </div>
             <div className="flex items-center gap-3">
               <Link href="/manage" className="text-[#F5E6C8] hover:underline">

@@ -2,19 +2,21 @@ import crypto from 'node:crypto';
 import { Pool, type QueryResultRow } from 'pg';
 import { hashPassword } from './auth';
 import { addDays, calculateStayPricing, getTodayISO } from './pricing';
-import type {
-  Booking,
-  BookingSource,
-  BookingStatus,
-  HolidayPeriod,
-  NightlyRate,
-  Payment,
-  PaymentMethod,
-  PaymentOption,
-  PaymentStatus,
-  Room,
-  RoomStatus,
-  RoomType,
+import {
+  HOTEL_INFO,
+  type Booking,
+  type BookingSource,
+  type BookingStatus,
+  type HolidayPeriod,
+  type HotelSettings,
+  type NightlyRate,
+  type Payment,
+  type PaymentMethod,
+  type PaymentOption,
+  type PaymentStatus,
+  type Room,
+  type RoomStatus,
+  type RoomType,
 } from './types';
 
 declare global {
@@ -149,7 +151,51 @@ async function initAndSeed(): Promise<void> {
       display_name TEXT NOT NULL,
       role TEXT NOT NULL DEFAULT 'receptionist'
     );
+
+    CREATE TABLE IF NOT EXISTS hotel_settings (
+      id INTEGER PRIMARY KEY DEFAULT 1,
+      name TEXT NOT NULL,
+      name_en TEXT NOT NULL,
+      tagline TEXT NOT NULL,
+      logo_url TEXT NOT NULL DEFAULT '',
+      hero_image TEXT NOT NULL DEFAULT '/images/hero.jpg',
+      address TEXT NOT NULL,
+      phone TEXT NOT NULL,
+      email TEXT NOT NULL,
+      line_id TEXT NOT NULL,
+      check_in_time TEXT NOT NULL DEFAULT '14:00',
+      check_out_time TEXT NOT NULL DEFAULT '12:00',
+      auto_cancel_cutoff TEXT NOT NULL DEFAULT '18:00',
+      promptpay_id TEXT NOT NULL,
+      promptpay_name TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
   `);
+
+  // Ensure default hotel_settings row exists even on already-seeded DBs
+  await pool.query(
+    `INSERT INTO hotel_settings (
+      id, name, name_en, tagline, logo_url, hero_image, address, phone, email,
+      line_id, check_in_time, check_out_time, auto_cancel_cutoff,
+      promptpay_id, promptpay_name, updated_at
+    ) VALUES (1, $1, $2, $3, '', '/images/hero.jpg', $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+    ON CONFLICT (id) DO NOTHING`,
+    [
+      HOTEL_INFO.name,
+      HOTEL_INFO.nameEn,
+      HOTEL_INFO.tagline,
+      HOTEL_INFO.address,
+      HOTEL_INFO.phone,
+      HOTEL_INFO.email,
+      HOTEL_INFO.lineId,
+      HOTEL_INFO.checkInTime,
+      HOTEL_INFO.checkOutTime,
+      HOTEL_INFO.autoCancelCutoff,
+      HOTEL_INFO.promptPayId,
+      HOTEL_INFO.promptPayName,
+      nowTimestamp(),
+    ]
+  );
 
   const countRes = await pool.query<{ c: string }>('SELECT COUNT(*)::text as c FROM room_types');
   if (Number(countRes.rows[0]?.c || 0) > 0) {
@@ -594,6 +640,44 @@ async function initAndSeed(): Promise<void> {
   } finally {
     client.release();
   }
+}
+
+export async function getHotelSettings(): Promise<HotelSettings> {
+  const row = await queryOne('SELECT * FROM hotel_settings WHERE id = 1');
+  if (!row) {
+    return {
+      name: HOTEL_INFO.name,
+      name_en: HOTEL_INFO.nameEn,
+      tagline: HOTEL_INFO.tagline,
+      logo_url: '',
+      hero_image: '/images/hero.jpg',
+      address: HOTEL_INFO.address,
+      phone: HOTEL_INFO.phone,
+      email: HOTEL_INFO.email,
+      line_id: HOTEL_INFO.lineId,
+      check_in_time: HOTEL_INFO.checkInTime,
+      check_out_time: HOTEL_INFO.checkOutTime,
+      auto_cancel_cutoff: HOTEL_INFO.autoCancelCutoff,
+      promptpay_id: HOTEL_INFO.promptPayId,
+      promptpay_name: HOTEL_INFO.promptPayName,
+    };
+  }
+  return {
+    name: String(row.name),
+    name_en: String(row.name_en),
+    tagline: String(row.tagline),
+    logo_url: String(row.logo_url || ''),
+    hero_image: String(row.hero_image || '/images/hero.jpg'),
+    address: String(row.address),
+    phone: String(row.phone),
+    email: String(row.email),
+    line_id: String(row.line_id),
+    check_in_time: String(row.check_in_time),
+    check_out_time: String(row.check_out_time),
+    auto_cancel_cutoff: String(row.auto_cancel_cutoff),
+    promptpay_id: String(row.promptpay_id),
+    promptpay_name: String(row.promptpay_name),
+  };
 }
 
 export async function getRoomTypes(): Promise<RoomType[]> {

@@ -1,24 +1,57 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { CalendarCheck2, ShieldCheck, Sun } from 'lucide-react';
-import { HOTEL_INFO } from '@/lib/types';
+import { HOTEL_INFO, type HotelSettings } from '@/lib/types';
 
-export function GuestHeader() {
+export function GuestHeader({
+  initialSettings,
+}: {
+  initialSettings?: Pick<HotelSettings, 'name' | 'name_en' | 'logo_url'>;
+}) {
+  const [brand, setBrand] = useState({
+    name: initialSettings?.name || HOTEL_INFO.name,
+    name_en: initialSettings?.name_en || HOTEL_INFO.nameEn,
+    logo_url: initialSettings?.logo_url || '',
+  });
+
+  useEffect(() => {
+    if (initialSettings) return;
+    fetch('/api/hotel-settings')
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.settings) {
+          setBrand({
+            name: d.settings.name,
+            name_en: d.settings.name_en,
+            logo_url: d.settings.logo_url || '',
+          });
+        }
+      })
+      .catch(() => {});
+  }, [initialSettings]);
+
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#E7E2D8]">
       <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
         <Link href="/" className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-[#1F4E46] text-[#F5E6C8] flex items-center justify-center shrink-0 shadow-sm">
-            <Sun className="w-5 h-5" />
-          </div>
+          {brand.logo_url ? (
+            <img
+              src={brand.logo_url}
+              alt={brand.name}
+              className="w-9 h-9 rounded-xl object-contain bg-white border border-[#E7E2D8] p-0.5 shrink-0 shadow-xs"
+            />
+          ) : (
+            <div className="w-9 h-9 rounded-xl bg-[#1F4E46] text-[#F5E6C8] flex items-center justify-center shrink-0 shadow-sm">
+              <Sun className="w-5 h-5" />
+            </div>
+          )}
           <div className="leading-tight truncate">
             <div className="font-semibold text-[#1C1917] text-sm sm:text-base truncate">
-              {HOTEL_INFO.name}
+              {brand.name}
             </div>
-            <div className="text-[11px] text-[#78716C] hidden sm:block">
-              {HOTEL_INFO.nameEn}
-            </div>
+            <div className="text-[11px] text-[#78716C] hidden sm:block">{brand.name_en}</div>
           </div>
         </Link>
 

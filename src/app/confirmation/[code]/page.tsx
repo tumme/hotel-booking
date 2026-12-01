@@ -10,9 +10,9 @@ import {
   User,
 } from 'lucide-react';
 import { GuestHeader } from '@/components/GuestHeader';
-import { getBookingByCode } from '@/lib/db';
+import { getBookingByCode, getHotelSettings } from '@/lib/db';
 import { formatBaht, formatThaiDate } from '@/lib/pricing';
-import { HOTEL_INFO, type PaymentOption } from '@/lib/types';
+import type { PaymentOption } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,12 +29,15 @@ export default async function ConfirmationPage({
   params: Promise<{ code: string }>;
 }) {
   const { code } = await params;
-  const booking = await getBookingByCode(decodeURIComponent(code));
+  const [booking, settings] = await Promise.all([
+    getBookingByCode(decodeURIComponent(code)),
+    getHotelSettings(),
+  ]);
 
   if (!booking) {
     return (
       <div className="min-h-screen bg-[#FAF8F5] flex flex-col">
-        <GuestHeader />
+        <GuestHeader initialSettings={settings} />
         <main className="max-w-lg mx-auto px-4 py-16 text-center space-y-4">
           <h1 className="text-xl font-bold text-[#1C1917]">ไม่พบข้อมูลการจองนี้</h1>
           <p className="text-sm text-[#57534E]">
@@ -55,7 +58,7 @@ export default async function ConfirmationPage({
 
   return (
     <div className="min-h-screen bg-[#FAF8F5] flex flex-col">
-      <GuestHeader />
+      <GuestHeader initialSettings={settings} />
 
       <main className="max-w-2xl mx-auto w-full px-4 py-6 sm:py-10 space-y-5">
         {/* Success Hero Card */}
@@ -65,7 +68,7 @@ export default async function ConfirmationPage({
           </div>
           <h1 className="text-xl sm:text-2xl font-bold text-[#1C1917]">ยืนยันการจองสำเร็จ!</h1>
           <p className="text-xs sm:text-sm text-[#57534E] mt-1">
-            ขอบคุณที่เลือกพักกับ {HOTEL_INFO.name} กรุณาเก็บเลขการจองไว้แสดงตอนเช็กอิน
+            ขอบคุณที่เลือกพักกับ {settings.name} กรุณาเก็บเลขการจองไว้แสดงตอนเช็กอิน
           </p>
 
           <div className="mt-4 inline-block bg-[#FAF8F5] border-2 border-dashed border-[#1F4E46]/40 rounded-2xl px-6 py-3">
@@ -86,7 +89,7 @@ export default async function ConfirmationPage({
                 กรุณาเช็กอินก่อนเวลา <strong>{booking.auto_cancel_time} น.</strong> ของวันที่{' '}
                 <strong>{formatThaiDate(booking.check_in)}</strong>{' '}
                 ไม่เช่นนั้นการจองจะถูกยกเลิกอัตโนมัติ หากคาดว่าจะมาถึงช้ากว่าเวลาดังกล่าว กรุณาโทรแจ้งโรงแรมที่{' '}
-                {HOTEL_INFO.phone}
+                {settings.phone}
               </p>
             </div>
           </div>
@@ -184,8 +187,8 @@ export default async function ConfirmationPage({
           </div>
           <ul className="list-disc pl-5 space-y-1">
             <li>
-              เวลาเช็กอินตั้งแต่ {HOTEL_INFO.checkInTime} น. และเช็กเอาต์ไม่เกิน{' '}
-              {HOTEL_INFO.checkOutTime} น.
+              เวลาเช็กอินตั้งแต่ {settings.check_in_time} น. และเช็กเอาต์ไม่เกิน{' '}
+              {settings.check_out_time} น.
             </li>
             <li>
               กรณีเลือกชำระที่โรงแรมแบบไม่มีมัดจำ ต้องเช็กอินก่อน 18:00 น.

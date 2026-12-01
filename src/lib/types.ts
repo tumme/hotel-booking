@@ -106,6 +106,23 @@ export interface StaffSession {
   role: 'admin' | 'receptionist';
 }
 
+export interface HotelSettings {
+  name: string;
+  name_en: string;
+  tagline: string;
+  logo_url: string;
+  hero_image: string;
+  address: string;
+  phone: string;
+  email: string;
+  line_id: string;
+  check_in_time: string;
+  check_out_time: string;
+  auto_cancel_cutoff: string;
+  promptpay_id: string;
+  promptpay_name: string;
+}
+
 export const HOTEL_INFO = {
   name: 'บ้านแสงตะวัน บูทีค โฮเทล',
   nameEn: 'Baan Saengtawan Boutique Hotel',

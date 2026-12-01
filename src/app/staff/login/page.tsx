@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Lock, ShieldCheck, Sun, User } from 'lucide-react';
@@ -12,6 +12,18 @@ export default function StaffLoginPage() {
   const [password, setPassword] = useState('1234');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [brand, setBrand] = useState({ name: HOTEL_INFO.name, logo_url: '' });
+
+  useEffect(() => {
+    fetch('/api/hotel-settings')
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.settings) {
+          setBrand({ name: d.settings.name, logo_url: d.settings.logo_url || '' });
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,11 +58,19 @@ export default function StaffLoginPage() {
 
         <div className="bg-white rounded-3xl border border-[#E7E2D8] p-6 sm:p-8 shadow-sm space-y-6">
           <div className="text-center space-y-2">
-            <div className="w-14 h-14 rounded-2xl bg-[#1F4E46] text-[#F5E6C8] flex items-center justify-center mx-auto shadow-sm">
-              <Sun className="w-7 h-7" />
-            </div>
+            {brand.logo_url ? (
+              <img
+                src={brand.logo_url}
+                alt={brand.name}
+                className="w-14 h-14 rounded-2xl object-contain bg-white border border-[#E7E2D8] p-1 mx-auto shadow-sm"
+              />
+            ) : (
+              <div className="w-14 h-14 rounded-2xl bg-[#1F4E46] text-[#F5E6C8] flex items-center justify-center mx-auto shadow-sm">
+                <Sun className="w-7 h-7" />
+              </div>
+            )}
             <h1 className="text-xl font-bold text-[#1C1917]">ระบบหลังบ้านพนักงาน</h1>
-            <p className="text-xs text-[#78716C]">{HOTEL_INFO.name} · Front Desk Tablet</p>
+            <p className="text-xs text-[#78716C]">{brand.name} · Front Desk Tablet</p>
           </div>
 
           {error && (
