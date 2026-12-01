@@ -1,0 +1,123 @@
+export type RoomStatus = 'clean' | 'dirty' | 'maintenance';
+
+export type BookingStatus =
+  | 'confirmed'
+  | 'checked_in'
+  | 'checked_out'
+  | 'cancelled'
+  | 'no_show';
+
+export type PaymentOption =
+  | 'pay_at_hotel_standard' // Option A: จ่ายที่โรงแรม (ต้องเช็กอินก่อน 18:00)
+  | 'pay_at_hotel_deposit'  // Option B: จ่ายที่โรงแรม (มัดจำ/ยืนยันสิทธิ์)
+  | 'online_card'           // Option C: จ่ายออนไลน์ด้วยบัตร
+  | 'online_promptpay';     // Option C: จ่ายออนไลน์ด้วย PromptPay
+
+export type PaymentStatus = 'unpaid' | 'partial' | 'paid';
+
+export type PaymentMethod = 'cash' | 'promptpay' | 'online';
+
+export type BookingSource = 'web' | 'walk_in' | 'phone';
+
+export type RateType = 'weekday' | 'weekend' | 'holiday';
+
+export interface NightlyRate {
+  date: string;
+  rateType: RateType;
+  label: string;
+  price: number;
+}
+
+export interface RoomType {
+  id: string;
+  name: string;
+  name_en: string;
+  description: string;
+  size_sqm: number;
+  bed_type: string;
+  max_guests: number;
+  amenities: string[];
+  images: string[];
+  weekday_price: number;
+  weekend_price: number;
+  holiday_price: number;
+  sort_order: number;
+}
+
+export interface Room {
+  id: number;
+  room_number: string;
+  floor: number;
+  room_type_id: string;
+  room_type_name?: string;
+  status: RoomStatus;
+  notes: string;
+}
+
+export interface HolidayPeriod {
+  id: number;
+  name: string;
+  start_date: string;
+  end_date: string;
+}
+
+export interface Payment {
+  id: number;
+  booking_id: number;
+  amount: number;
+  method: PaymentMethod;
+  note: string;
+  paid_at: string;
+  recorded_by: string;
+}
+
+export interface Booking {
+  id: number;
+  booking_code: string;
+  room_id: number;
+  room_number?: string;
+  room_type_id: string;
+  room_type_name?: string;
+  guest_name: string;
+  guest_phone: string;
+  guest_email: string;
+  guests_count: number;
+  special_requests: string;
+  check_in: string;
+  check_out: string;
+  nights: number;
+  total_price: number;
+  nightly_breakdown: NightlyRate[];
+  payment_option: PaymentOption;
+  payment_status: PaymentStatus;
+  paid_amount: number;
+  booking_status: BookingStatus;
+  source: BookingSource;
+  auto_cancel_time: string | null;
+  created_at: string;
+  updated_at: string;
+  payments?: Payment[];
+}
+
+export interface StaffSession {
+  id: number;
+  username: string;
+  display_name: string;
+  role: 'admin' | 'receptionist';
+}
+
+export const HOTEL_INFO = {
+  name: 'บ้านแสงตะวัน บูทีค โฮเทล',
+  nameEn: 'Baan Saengtawan Boutique Hotel',
+  tagline: 'พักผ่อนอย่างอบอุ่น ท่ามกลางสวนทรอปิคอลใจกลางเมือง',
+  address: '88 ถนนนิมมานเหมินท์ ซอย 9 ต.สุเทพ อ.เมือง จ.เชียงใหม่ 50200',
+  phone: '053-288-999',
+  email: 'stay@baansaengtawan.com',
+  lineId: '@baansaengtawan',
+  checkInTime: '14:00',
+  checkOutTime: '12:00',
+  autoCancelCutoff: '18:00',
+  totalRooms: 15,
+  promptPayId: '0105568001234',
+  promptPayName: 'บจก. บ้านแสงตะวัน โฮเทล',
+};

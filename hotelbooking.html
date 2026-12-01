@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ระบบจองบ้านสวนเรือน</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Prompt:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday product mock-up, calm and hospitable, like a small garden guesthouse
+   IDEA the guesthouse's own booking app: a phone for guests, the counter tablet for staff, sharing one set of bookings
+   PICTURE the working app itself; a layered teak-house-in-a-garden scene heads the guest search screen
+   COLOUR deep leaf green band, white surfaces on a faint green ground, sun yellow accent, coral for trouble, blue for paid online
+   TYPE Prompt 600 for titles + IBM Plex Sans Thai for text
+   LAYOUT laptop: guest = flow steps | phone | system log, staff = full-width tablet; phone: frames drop, the app comes first */
+:root{color-scheme:light dark;--bg:light-dark(#f2f6f1,#0c1510);--card:light-dark(#ffffff,#142019);--ink:light-dark(#14231b,#e6eee8);--mut:light-dark(#566a5e,#9fb2a6);--line:light-dark(#d8e2da,#27382f);--leaf:light-dark(#1e4d3a,#82c8a1);--on:light-dark(#ffffff,#0c1510);--leaf2:light-dark(#e2efe6,#1a3328);--deep:#163d2d;--sun:#f2c14e;--coral:light-dark(#b9412f,#ff917f);--coral2:light-dark(#fbe6e2,#3b1e19);--blue:light-dark(#2c5f9e,#93bdf0);--blue2:light-dark(#e3ecf8,#17273b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Prompt,"IBM Plex Sans Thai",sans-serif;font-weight:600;line-height:1.15;margin:0;letter-spacing:-.01em}
+h2{font-size:22px}h3{font-size:18px}
+p{margin:0}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--leaf) 55%,transparent);outline-offset:2px}
+.top{background:var(--deep);color:#fff;padding:22px max(4vw,16px) 0}
+.top .in{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:flex-end;justify-content:space-between}
+.top h1{font-size:clamp(28px,3.4vw,40px);color:#fff}
+.top p{margin:6px 0 18px;color:#cfe3d7;font-size:15px;max-width:60ch}
+.tabs{display:flex;gap:4px}
+.tabs a{color:#e6f2ea;text-decoration:none;padding:10px 18px;border-radius:12px 12px 0 0;font-weight:600;min-height:48px;display:flex;align-items:center}
+.tabs a[aria-selected=true]{background:var(--bg);color:var(--ink)}
+.tabs a:focus-visible{outline:3px solid var(--sun);outline-offset:-3px}
+.stage{max-width:1240px;margin:auto;padding:28px max(4vw,16px) 56px}
+.gwrap{display:grid;grid-template-columns:minmax(0,1fr) 400px minmax(0,1fr);gap:28px;align-items:start}
+.side h2{font-size:19px;margin-bottom:12px}
+.steps{list-style:none;padding:0;margin:0;display:grid;gap:6px;counter-reset:s}
+.steps button{width:100%;text-align:left;font:inherit;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:12px;padding:10px 12px;min-height:44px;cursor:pointer;display:flex;gap:10px;align-items:center}
+.steps button::before{counter-increment:s;content:counter(s);flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:600;background:var(--leaf2);color:var(--leaf)}
+.steps button[aria-current=step]{background:var(--card);border-color:var(--line);font-weight:600}
+.steps button[aria-current=step]::before{background:var(--leaf);color:var(--on)}
+.steps button:disabled{color:var(--mut);cursor:default}
+.hint{font-size:14px;color:var(--mut);margin-top:14px}
+.log{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.log li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
+.log time{display:block;font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
+.phone{width:400px;height:800px;border:10px solid #10251b;border-radius:48px;overflow:hidden;background:var(--card);box-shadow:0 24px 48px -28px rgba(10,30,20,.55);display:flex;flex-direction:column}
+.sbar{display:flex;justify-content:space-between;padding:10px 28px 6px;font-size:13px;font-weight:600}
+#scr{flex:1;overflow-y:auto;overflow-x:hidden}
+.pad{padding:16px 20px 28px}
+.up{margin-top:-46px;position:relative}
+.sheet{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:0 12px 28px -18px rgba(10,30,20,.5)}
+.sheet h2{font-size:21px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+label{display:block;font-size:14px;font-weight:500;margin-top:12px}
+input,select,textarea{display:block;width:100%;margin-top:4px;font:inherit;font-size:16px;padding:9px 12px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+input[type=radio],input[type=checkbox]{width:20px;height:20px;min-height:0;margin:3px 0 0;flex:none;accent-color:var(--leaf)}
+.btn{font:inherit;font-weight:600;min-height:44px;padding:9px 18px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--leaf)}
+.btn.pri{background:var(--leaf);border-color:var(--leaf);color:var(--on)}
+.btn.danger{color:var(--coral);border-color:currentColor}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sm{min-height:40px;padding:6px 14px;font-size:14px}
+.wide{width:100%;margin-top:16px}
+.link{font:inherit;background:none;border:0;color:var(--leaf);font-weight:600;text-decoration:underline;padding:12px 0;min-height:44px;cursor:pointer}
+.mut{color:var(--mut)}.sm{font-size:13px}
+.err{color:var(--coral);font-size:14px;margin-top:6px}
+.facts{list-style:none;padding:0;margin:18px 0 4px;display:grid;gap:8px;font-size:15px}
+.facts li{padding-left:18px;position:relative}
+.facts li::before{content:"";position:absolute;left:2px;top:.62em;width:8px;height:8px;border-radius:50%;background:var(--sun)}
+.gbar{display:flex;gap:10px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card);z-index:2}
+.back{font:inherit;font-size:26px;line-height:1;width:44px;height:44px;border-radius:50%;border:0;background:var(--leaf2);color:var(--leaf);cursor:pointer;flex:none}
+.room{border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-bottom:14px;background:var(--card)}
+.room svg{display:block;width:100%;height:112px}
+.room.off{opacity:.6}
+.rb{padding:12px 14px 14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}
+.chips span{font-size:13px;background:var(--leaf2);color:var(--leaf);padding:2px 10px;border-radius:99px}
+.rp{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+.big{font-size:22px;font-family:Prompt,sans-serif;white-space:nowrap}
+.sum{background:var(--leaf2);border-radius:14px;padding:14px;font-size:15px}
+.tot{display:flex;justify-content:space-between;border-top:1px solid color-mix(in srgb,var(--leaf) 25%,transparent);margin-top:10px;padding-top:10px}
+.tot b{font-size:19px;white-space:nowrap}
+.pad>h3{margin:20px 0 2px}
+.opt{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;cursor:pointer;font-weight:400}
+.opt:has(input:checked){border-color:var(--leaf);background:var(--leaf2)}
+.note{font-size:14px;background:light-dark(#fdf5df,#2c2614);border-radius:12px;padding:10px 12px;margin-top:14px}
+.done{text-align:center}
+.done .sum,.done .note{text-align:left}
+.tick{width:84px;height:84px;margin:12px auto 10px}
+.tick path{stroke-dasharray:60;stroke-dashoffset:0;animation:draw .7s ease-out}
+@keyframes draw{from{stroke-dashoffset:60}}
+@media(prefers-reduced-motion:reduce){.tick path{animation:none}}
+.code{font-family:Prompt,sans-serif;font-size:34px;letter-spacing:.04em;margin:2px 0 14px}
+.done .btn{margin-top:14px}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-style:normal;font-weight:500;white-space:nowrap}
+.st-confirmed{background:var(--leaf2);color:var(--leaf)}
+.st-in{background:var(--leaf);color:var(--on)}
+.st-out{background:light-dark(#eceeed,#242c28);color:var(--mut)}
+.st-cancelled,.coral{background:var(--coral2);color:var(--coral)}
+.blue{background:var(--blue2);color:var(--blue)}
+.ask{border:1px solid var(--coral);border-radius:12px;padding:12px;margin-top:12px}
+.ask .btn{margin:10px 8px 0 0}
+.tab{border:12px solid #10251b;border-radius:30px;height:800px;display:grid;grid-template-columns:200px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);background:var(--card);overflow:hidden;box-shadow:0 24px 48px -30px rgba(10,30,20,.55)}
+.tb{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:12px 20px;border-bottom:1px solid var(--line)}
+.tb h2{font-size:19px}
+.tb .who{display:flex;align-items:center;gap:12px;font-size:14px}
+.snav{border-right:1px solid var(--line);padding:12px 10px;display:flex;flex-direction:column;gap:4px;background:light-dark(#f7faf7,#111b15)}
+.snav button{font:inherit;text-align:left;background:none;border:0;border-radius:10px;padding:10px 12px;min-height:44px;color:var(--ink);cursor:pointer}
+.snav button[aria-current=page]{background:var(--leaf);color:var(--on);font-weight:600}
+.snav button:not([aria-current=page]):hover{background:var(--leaf2)}
+.main{overflow-y:auto;padding:20px 22px 28px}
+.main h2{margin-bottom:4px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0 20px}
+.kpi{background:var(--leaf2);border-radius:16px;padding:14px 16px}
+.kpi b{display:block;font-family:Prompt,sans-serif;font-size:30px;line-height:1.1;white-space:nowrap}
+.kpi span{font-size:14px;color:var(--mut)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.panel{border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.panel h3{margin-bottom:8px}
+.row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.grow{flex:1}
+.rn{font-family:Prompt,sans-serif;font-size:20px;width:48px;flex:none}
+.empty{color:var(--mut);font-size:14px;padding:10px 0}
+.scroll{overflow-x:auto}
+.cal{min-width:960px;margin-top:12px}
+.ch,.cr{display:grid;grid-template-columns:150px repeat(14,minmax(54px,1fr))}
+.ch span{font-size:13px;text-align:center;padding:4px 0 8px;color:var(--mut);line-height:1.3}
+.ch b{font-size:15px;color:var(--ink)}
+.ch .we{color:var(--leaf)}
+.ch .now b{background:var(--sun);color:#14231b;border-radius:99px;padding:0 7px}
+.cr{border-top:1px solid var(--line)}
+.cr>*{grid-row:1}
+.cl{grid-column:1;font-size:13px;padding:11px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cl b{font-size:15px}
+.cell{border:0;border-left:1px solid var(--line);background:transparent;cursor:pointer;min-height:44px}
+.cell:hover{background:var(--leaf2)}
+.cr.rep .cell{background:repeating-linear-gradient(45deg,transparent 0 6px,var(--coral2) 6px 12px)}
+.bk{z-index:1;margin:6px 3px;border-radius:8px;border:0;font:inherit;font-size:13px;font-weight:600;text-align:left;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;min-height:32px}
+.bk.st-confirmed{box-shadow:inset 0 0 0 1.5px var(--leaf)}
+.bk.on.st-confirmed{background:var(--blue2);color:var(--blue);box-shadow:inset 0 0 0 1.5px var(--blue)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:13px;margin-top:12px;color:var(--mut)}
+.legend i{display:inline-block;width:22px;height:12px;border-radius:4px;vertical-align:-1px;margin-right:6px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
+.tools input{width:auto;flex:1 1 220px;margin:0}
+.chip{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:6px 14px;min-height:40px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--leaf);border-color:var(--leaf);color:var(--on)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;font-weight:500;color:var(--mut);padding:8px;border-bottom:1px solid var(--line)}
+td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.codebtn{font:inherit;font-weight:600;color:var(--leaf);background:none;border:0;padding:0;text-decoration:underline;cursor:pointer;min-height:32px}
+.form{max-width:620px}
+.form .two{gap:12px}
+.ok{background:var(--leaf2);border-radius:12px;padding:12px 14px;margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.ckl{display:flex;gap:10px;align-items:flex-start;font-weight:400}
+.rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:14px}
+.rc{border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.rc.dirty{border-color:var(--sun)}
+.rc.repair{border-color:var(--coral)}
+.rc .rn{display:inline;width:auto}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:10px}
+.seg button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 2px;min-height:40px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.rates input{max-width:140px;margin:0;text-align:right}
+.bars{display:grid;gap:10px;margin-top:8px}
+.br{display:grid;grid-template-columns:90px minmax(0,1fr) 90px;gap:10px;align-items:center;font-size:14px}
+.br .tr{height:14px;background:var(--leaf2);border-radius:99px;overflow:hidden}
+.br .tr i{display:block;height:100%;background:var(--leaf);border-radius:99px}
+.br .tr i.b{background:var(--blue)}
+.br .tr i.s{background:var(--sun)}
+.br b{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.occ{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:6px;align-items:end;height:190px;margin-top:10px}
+.occ div{display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center;font-size:12px;color:var(--mut)}
+.occ i{display:block;background:var(--leaf);border-radius:6px 6px 0 0;min-height:2px}
+.occ .we i{background:color-mix(in srgb,var(--leaf) 70%,var(--sun))}
+.occ span{font-size:12px;color:var(--ink);font-weight:600}
+.login{display:grid;place-items:center;height:100%;padding:24px;grid-column:1/-1;grid-row:1/-1}
+.login .sheet{width:min(380px,100%)}
+#modal[hidden]{display:none}
+.ov{position:fixed;inset:0;background:rgba(8,20,14,.5);z-index:20}
+.md{position:fixed;z-index:21;top:50%;left:50%;transform:translate(-50%,-50%);width:min(520px,calc(100% - 24px));max-height:calc(100% - 32px);overflow-y:auto;background:var(--card);border-radius:20px;padding:18px 20px 20px;box-shadow:0 30px 60px -20px rgba(0,0,0,.5)}
+.mh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.mh h3{font-size:22px;margin-bottom:4px}
+.x{font:inherit;font-size:24px;width:44px;height:44px;border-radius:50%;border:0;background:var(--leaf2);color:var(--ink);cursor:pointer;flex:none}
+.dl{display:grid;grid-template-columns:90px minmax(0,1fr);gap:6px 12px;margin:14px 0;font-size:15px}
+.dl dt{color:var(--mut)}.dl dd{margin:0}
+.money{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;background:var(--leaf2);border-radius:14px;padding:12px}
+.money span{display:block;font-size:13px}
+.money b{font-size:18px;white-space:nowrap}
+.money b.cor{color:var(--coral)}
+.payrow{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.payrow select{flex:1 1 160px;margin:0;width:auto}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+@media(max-width:1060px){.gwrap{grid-template-columns:minmax(0,1fr) 400px}.logbox{grid-column:1/-1}}
+@media(max-width:800px){.tab{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);height:auto;border-width:0;border-radius:18px}.snav{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}.snav button{flex:none}.main{overflow:visible}.login{grid-row:auto;min-height:420px}}
+@media(max-width:720px){.gwrap{grid-template-columns:minmax(0,1fr)}.phone{width:100%;height:auto;border:1px solid var(--line);border-radius:20px;order:-1}.sbar{display:none}#scr{overflow:visible}.top h1{font-size:28px}.tabs a{padding:10px 14px}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mut);text-align:left}.dl{grid-template-columns:minmax(0,1fr)}.dl dt{margin-top:6px}.br{grid-template-columns:70px minmax(0,1fr) 80px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+<div><h1>ระบบจองบ้านสวนเรือน</h1><p>Prototype เว็บจองตรงสำหรับโรงแรม 15 ห้อง ทั้งสองฝั่งใช้ข้อมูลการจองชุดเดียวกัน ลองจองจากฝั่งลูกค้า แล้วสลับไปดูในหลังบ้านได้เลย ชื่อโรงแรม ห้อง และการจองทั้งหมดเป็นข้อมูลตัวอย่าง รีเฟรชหน้าแล้วข้อมูลจะกลับเป็นค่าเริ่มต้น</p></div>
+<nav class="tabs" role="tablist" aria-label="เลือกมุมมอง"><a href="#guest" role="tab" id="t-guest" aria-selected="true">ฝั่งลูกค้า</a><a href="#staff" role="tab" id="t-staff" aria-selected="false">หลังบ้านพนักงาน</a></nav>
+</div></header>
+<main class="stage">
+<section id="v-guest" aria-label="ฝั่งลูกค้า">
+<div class="gwrap">
+<aside class="side"><h2>ขั้นตอนการจอง</h2><ol class="steps" id="steps"></ol><p class="hint">ลูกค้าเปิดจากมือถือ ไม่ต้องสมัครสมาชิก การจองแต่ละครั้งได้เลขการจองไว้ใช้ดูหรือยกเลิกภายหลัง</p></aside>
+<div class="phone"><div class="sbar" aria-hidden="true"><span>9:41</span><span>บ้านสวนเรือน</span><span>5G</span></div><div id="scr"></div></div>
+<aside class="side logbox"><h2>สิ่งที่ระบบทำเบื้องหลัง</h2><ol class="log" id="log"></ol></aside>
+</div>
+</section>
+<section id="v-staff" aria-label="หลังบ้านพนักงาน" hidden><div class="tab" id="tab"></div></section>
+</main>
+<div id="modal" hidden></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TODAY='2026-12-01';
+const ad=(s,n)=>{const d=new Date(s+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const nt=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
+const dw=s=>new Date(s+'T00:00:00Z').getUTCDay();
+const TM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const TD=['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];
+const fd=s=>`${+s.slice(8)} ${TM[+s.slice(5,7)-1]}`;
+const fdl=s=>`${TD[dw(s)]} ${fd(s)} ${+s.slice(0,4)+543}`;
+const baht=n=>'฿'+Math.round(n).toLocaleString('en-US');
+const ST={confirmed:'ยืนยันแล้ว',in:'เข้าพักอยู่',out:'เช็กเอาต์แล้ว',cancelled:'ยกเลิกแล้ว'};
+const PM={cash:'เงินสด',promptpay:'PromptPay',online:'ออนไลน์ (Stripe)'};
+const HK={clean:'สะอาด',dirty:'รอทำความสะอาด',repair:'ปิดซ่อม'};
+const TYPES=[
+ {id:'std',name:'Standard',th:'ห้องสแตนดาร์ด',bed:'เตียงควีน 1 เตียง',size:24,max:2,wk:1200,we:1500,feat:['แอร์','Wi-Fi','น้ำอุ่น'],wall:'#ead9c2',acc:'#c98b4f'},
+ {id:'dlx',name:'Deluxe',th:'ห้องดีลักซ์วิวสวน',bed:'เตียงคิง 1 เตียง',size:32,max:2,wk:1800,we:2200,feat:['ระเบียงวิวสวน','อ่างอาบน้ำ','Wi-Fi'],wall:'#d3e5d8',acc:'#2f6b4f'},
+ {id:'fam',name:'Family Suite',th:'ห้องแฟมิลี่สวีท',bed:'เตียงคิง 1 + เตียงเดี่ยว 2',size:48,max:4,wk:2800,we:3300,feat:['2 ห้องนอน','โซฟา','ระเบียงกว้าง'],wall:'#f1dfb8',acc:'#b5651d'}];
+const T=id=>TYPES.find(t=>t.id===id);
+const ROOMS=[...['101','102','103','104','105','106'].map(n=>({n,t:'std'})),...['201','202','203','204','205','206'].map(n=>({n,t:'dlx'})),...['301','302','303'].map(n=>({n,t:'fam'}))];
+const tOf=n=>ROOMS.find(r=>r.n===n).t;
+const hk={};ROOMS.forEach(r=>hk[r.n]='clean');hk['104']='dirty';hk['206']='dirty';hk['205']='repair';
+const B=[];let seq=2401;
+const price=(t,ci,co)=>{let s=0;for(let d=ci;d<co;d=ad(d,1)){const w=dw(d);s+=(w===5||w===6)?T(t).we:T(t).wk}return s};
+const live=b=>b.status!=='cancelled';
+const free=(n,ci,co)=>hk[n]!=='repair'&&!B.some(b=>live(b)&&b.status!=='out'&&b.room===n&&b.ci<co&&ci<b.co);
+const avail=(t,ci,co)=>ROOMS.filter(r=>r.t===t&&free(r.n,ci,co));
+const paid=b=>b.pays.reduce((s,p)=>s+p.amt,0);
+function add(o){const b={code:'BSR-'+(seq++),pays:[],note:'',email:'',src:'web',...o};b.type=tOf(b.room);b.total=price(b.type,b.ci,b.co);B.push(b);return b}
+[['101','2026-11-29','2026-12-02','สมชาย ใจดี','081-555-0101','in','hotel','cash'],
+ ['104','2026-11-30','2026-12-01','David Miller','062-555-0190','in','hotel','promptpay'],
+ ['206','2026-11-28','2026-12-01','สุดารัตน์ บุญมา','088-555-0134','out','hotel','cash'],
+ ['202','2026-11-30','2026-12-02','ธนพล วงศ์ทอง','084-555-0144','in','online'],
+ ['102','2026-12-01','2026-12-03','วราภรณ์ ศรีสุข','089-555-0112','confirmed','online'],
+ ['201','2026-12-01','2026-12-04','นภัสสร แก้วมณี','086-555-0133','confirmed','hotel'],
+ ['301','2026-12-01','2026-12-02','ครอบครัวพรหมมา','087-555-0166','confirmed','hotel'],
+ ['106','2026-12-01','2026-12-02','ศิริพร มณีวงศ์','093-555-0156','confirmed','hotel'],
+ ['105','2026-12-02','2026-12-05','ปิยะ สายบุญ','080-555-0199','confirmed','hotel'],
+ ['203','2026-12-03','2026-12-06','Emma Chen','095-555-0155','confirmed','online'],
+ ['302','2026-12-04','2026-12-07','อนุชา ทองดี','083-555-0177','confirmed','hotel'],
+ ['103','2026-12-05','2026-12-07','กมลชนก รุ่งเรือง','091-555-0188','confirmed','online'],
+ ['204','2026-12-05','2026-12-08','Lucas Martin','061-555-0122','confirmed','online'],
+ ['303','2026-12-06','2026-12-09','ครอบครัวเจริญสุข','082-555-0145','confirmed','hotel'],
+ ['101','2026-12-11','2026-12-13','ณัฐวุฒิ ปัญญาดี','085-555-0168','confirmed','hotel'],
+ ['201','2026-12-11','2026-12-14','Sophie Laurent','064-555-0179','confirmed','online']
+].forEach(([room,ci,co,name,phone,status,pay,m])=>{const b=add({room,ci,co,name,phone,status,pay});if(pay==='online')b.pays.push({amt:b.total,m:'online',d:ad(ci,-9)});else if(status!=='confirmed')b.pays.push({amt:b.total,m,d:ci})});
+const LOG=[{t:'08:05',x:'ระบบสำรองฐานข้อมูลประจำวันเสร็จแล้ว'},{t:'07:40',x:'อีเมลยืนยันส่งถึง Sophie Laurent (BSR-2416)'}];
+const log=x=>{LOG.unshift({t:new Date().toTimeString().slice(0,5),x})};
+
+const g={step:'search',ci:'2026-12-11',co:'2026-12-13',n:2,type:null,pay:'hotel',f:{name:'',phone:'',email:'',note:''},err:{},last:null,mq:{code:'',phone:''},found:null,cc:false};
+const s={v:'dash',login:true,q:'',f:'all',modal:null,cc:false,msg:'',wi:{t:'std',room:'',ci:TODAY,co:ad(TODAY,1),name:'',phone:'',m:'cash',now:true},err:''};
+
+const scene=()=>`<svg viewBox="0 0 390 230" preserveAspectRatio="xMidYMax slice" style="display:block;width:100%;height:230px" aria-hidden="true"><defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7d98a"/><stop offset="1" stop-color="#fbeed0"/></linearGradient><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f7d57"/><stop offset="1" stop-color="#1e4d3a"/></linearGradient></defs><rect width="390" height="230" fill="url(#sk)"/><circle cx="318" cy="62" r="30" fill="#fff6d8"/><circle cx="318" cy="62" r="22" fill="#f2c14e"/><path d="M0 150 Q70 112 150 136 T300 124 T390 130 V230 H0Z" fill="#a9cfa8"/><path d="M0 172 Q90 140 200 160 T390 150 V230 H0Z" fill="#78b085"/><g transform="translate(150 86)"><rect x="8" y="70" width="6" height="34" fill="#5a3a22"/><rect x="118" y="70" width="6" height="34" fill="#5a3a22"/><rect x="62" y="70" width="6" height="34" fill="#5a3a22"/><rect x="0" y="34" width="132" height="40" fill="#9a5f34"/><rect x="0" y="34" width="132" height="6" fill="#7c4a27"/><rect x="66" y="34" width="66" height="40" fill="#86502b"/><rect x="16" y="46" width="18" height="20" rx="2" fill="#ffe3a0"/><rect x="44" y="46" width="18" height="20" rx="2" fill="#ffe3a0"/><rect x="82" y="46" width="18" height="20" rx="2" fill="#f5c96b"/><rect x="108" y="46" width="16" height="28" fill="#5a3a22"/><path d="M-14 36 L66 -6 L146 36Z" fill="#7a2f1f"/><path d="M66 -6 L146 36 L66 36Z" fill="#5e2316"/><path d="M-14 36 L66 -6 L70 -4 L-8 36Z" fill="#a24a31"/><rect x="-6" y="102" width="146" height="5" fill="#1b3f2f" opacity=".35"/></g>${[[38,128,34],[86,140,26],[300,150,30],[350,132,38],[262,170,22]].map(([x,y,r])=>`<g><rect x="${x-3}" y="${y}" width="6" height="${r+22}" fill="#4c3320"/><circle cx="${x}" cy="${y}" r="${r}" fill="#2f6b4a"/><circle cx="${x-r*.3}" cy="${y-r*.3}" r="${r*.55}" fill="#4a8c62"/></g>`).join('')}<path d="M0 200 Q100 186 200 196 T390 192 V230 H0Z" fill="url(#gr)"/></svg>`;
+const art=id=>{const t=T(id);return `<svg viewBox="0 0 360 112" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="112" fill="${t.wall}"/><rect x="0" y="92" width="360" height="20" fill="${t.acc}" opacity=".35"/><rect x="226" y="14" width="96" height="58" rx="4" fill="#fff"/><rect x="231" y="19" width="86" height="48" fill="#7fb08a"/><circle cx="252" cy="54" r="16" fill="#4f8a62"/><circle cx="294" cy="50" r="20" fill="#3b7353"/><rect x="40" y="56" width="${id==='fam'?120:150}" height="34" rx="6" fill="#fff"/><rect x="40" y="76" width="${id==='fam'?120:150}" height="14" fill="${t.acc}"/><rect x="40" y="40" width="14" height="50" rx="3" fill="#6b4a2f"/><rect x="60" y="50" width="34" height="14" rx="6" fill="#f4efe6"/><rect x="100" y="50" width="34" height="14" rx="6" fill="#f4efe6"/>${id==='fam'?'<rect x="172" y="66" width="44" height="24" rx="5" fill="#fff"/><rect x="172" y="80" width="44" height="10" fill="'+t.acc+'"/>':'<rect x="200" y="66" width="18" height="24" fill="#6b4a2f"/><path d="M203 50h12l4 14h-20z" fill="#f2c14e"/>'}</svg>`};
+
+const gbar=(back,title)=>`<div class="gbar"><button class="back" data-a="go" data-v="${back}" aria-label="ย้อนกลับ">‹</button><div>${title}</div></div>`;
+const GS={
+search:()=>`${scene()}<div class="pad up"><div class="sheet"><h2>จองห้องพักกับเราโดยตรง</h2><p class="mut sm" style="margin-top:4px">ราคาเดียวกับหน้าเคาน์เตอร์ ไม่มีค่าธรรมเนียมเพิ่ม</p><div class="two"><label for="g-ci">เช็กอิน<input type="date" id="g-ci" value="${g.ci}" min="${TODAY}"></label><label for="g-co">เช็กเอาต์<input type="date" id="g-co" value="${g.co}" min="${ad(TODAY,1)}"></label></div><label for="g-n">ผู้เข้าพัก<select id="g-n">${[1,2,3,4].map(i=>`<option value="${i}" ${i===g.n?'selected':''}>${i} คน</option>`).join('')}</select></label>${g.err.date?`<p class="err" role="alert">${g.err.date}</p>`:''}<button class="btn pri wide" data-a="search">ค้นหาห้องว่าง</button></div><ul class="facts"><li><b>15 ห้อง</b> เรือนไม้ในสวน ใกล้ตัวเมือง</li><li>เช็กอิน <b>14:00</b> เช็กเอาต์ <b>12:00</b></li><li>จ่ายที่โรงแรม หรือจ่ายออนไลน์ด้วยบัตรและ PromptPay</li></ul><button class="link" data-a="go" data-v="manage">มีการจองอยู่แล้ว? ดูหรือยกเลิกการจอง</button></div>`,
+results:()=>{const n=nt(g.ci,g.co);return gbar('search',`<b>${fd(g.ci)} ถึง ${fd(g.co)}</b><br><span class="mut sm">${n} คืน, ${g.n} คน</span>`)+`<div class="pad">${TYPES.map(t=>{const a=avail(t.id,g.ci,g.co).length,tot=price(t.id,g.ci,g.co),ok=a>0&&g.n<=t.max;const why=!a?'เต็มแล้วในวันที่เลือก':g.n>t.max?`รองรับสูงสุด ${t.max} คน`:a<=2?`เหลือเพียง ${a} ห้อง`:`ว่าง ${a} ห้อง`;return `<article class="room ${ok?'':'off'}">${art(t.id)}<div class="rb"><h3>${t.th}</h3><p class="mut sm">${t.bed}, ${t.size} ตร.ม., สูงสุด ${t.max} คน</p><p class="chips">${t.feat.map(f=>`<span>${f}</span>`).join('')}</p><div class="rp"><div><b class="big">${baht(tot)}</b> <span class="mut sm">รวม ${n} คืน</span><br><span class="sm ${a&&a<=2?'':'mut'}" style="${a&&a<=2?'color:var(--coral)':''}">${why}</span></div>${ok?`<button class="btn pri" data-a="pick" data-v="${t.id}">เลือก</button>`:''}</div></div></article>`}).join('')}<p class="mut sm">ราคาวันศุกร์และเสาร์เป็นราคาวันหยุด ราคารวมอาหารเช้าสำหรับ 2 ท่าน</p></div>`},
+form:()=>{const t=T(g.type),n=nt(g.ci,g.co),tot=price(t.id,g.ci,g.co),e=g.err,f=g.f;return gbar('results',`<b>ข้อมูลการจอง</b>`)+`<div class="pad"><div class="sum"><b>${t.th}</b><br>${fdl(g.ci)} ถึง ${fdl(g.co)}<br>${n} คืน, ${g.n} คน<div class="tot"><span>ยอดรวม</span><b>${baht(tot)}</b></div></div><h3>ผู้เข้าพัก</h3><label for="f-name">ชื่อ-นามสกุล *<input id="f-name" autocomplete="name" value="${esc(f.name)}"></label>${e.name?`<p class="err">${e.name}</p>`:''}<label for="f-phone">เบอร์โทร *<input id="f-phone" inputmode="tel" autocomplete="tel" value="${esc(f.phone)}"></label>${e.phone?`<p class="err">${e.phone}</p>`:''}<label for="f-email">อีเมล สำหรับรับใบยืนยัน<input id="f-email" type="email" autocomplete="email" value="${esc(f.email)}"></label><label for="f-note">คำขอพิเศษ<textarea id="f-note" rows="2">${esc(f.note)}</textarea></label><h3>วิธีชำระเงิน</h3><label class="opt"><input type="radio" name="pay" value="hotel" ${g.pay==='hotel'?'checked':''}><span><b>จ่ายที่โรงแรมตอนเช็กอิน</b><br><span class="mut sm">เงินสด หรือสแกน PromptPay ที่เคาน์เตอร์</span></span></label><label class="opt"><input type="radio" name="pay" value="online" ${g.pay==='online'?'checked':''}><span><b>จ่ายออนไลน์ตอนนี้</b><br><span class="mut sm">บัตรเครดิต/เดบิต หรือ PromptPay ผ่าน Stripe (Option C)</span></span></label><p class="note">${g.pay==='hotel'?'กรุณาเช็กอินภายใน 18:00 น. ของวันเข้าพัก หากเลยเวลาโดยไม่แจ้งโรงแรม การจองจะถูกยกเลิกอัตโนมัติ':'ระบบจะพาไปหน้าชำระเงินของ Stripe เมื่อชำระสำเร็จ ห้องจะถูกยืนยันทันทีและไม่ถูกยกเลิกอัตโนมัติ'}</p>${e.room?`<p class="err" role="alert">${e.room}</p>`:''}<button class="btn pri wide" data-a="book">${g.pay==='hotel'?'ยืนยันการจอง':'ชำระเงิน '+baht(tot)}</button></div>`},
+done:()=>{const b=g.last,t=T(b.type);return `<div class="pad done"><svg class="tick" viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="40" fill="var(--leaf2)"/><path d="M26 43l11 11 21-23" fill="none" stroke="var(--leaf)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><h2>จองสำเร็จ</h2><p class="mut" style="margin-top:8px">เลขการจองของคุณ</p><p class="code">${b.code}</p><div class="sum"><b>${t.th}</b><br>${fdl(b.ci)} ถึง ${fdl(b.co)}<br>${nt(b.ci,b.co)} คืน, ผู้จอง ${esc(b.name)}<div class="tot"><span>${b.pay==='online'?'ชำระแล้ว':'ชำระที่โรงแรม'}</span><b>${baht(b.total)}</b></div></div><p class="note">${b.pay==='online'?'ชำระเงินเรียบร้อยแล้ว แสดงเลขการจองที่เคาน์เตอร์ตอนเช็กอินได้เลย':'กรุณาเช็กอินภายใน 18:00 น. วันที่ '+fd(b.ci)+' ชำระเงินที่เคาน์เตอร์ด้วยเงินสดหรือ PromptPay'}${b.email?'<br>ส่งใบยืนยันไปที่ '+esc(b.email)+' แล้ว':''}</p><button class="btn wide" data-a="go" data-v="manage">ดูหรือยกเลิกการจอง</button><button class="link" data-a="go" data-v="search">จองห้องเพิ่ม</button></div>`},
+manage:()=>{const b=g.found;return gbar('search','<b>ดูหรือยกเลิกการจอง</b>')+`<div class="pad"><label for="m-code">เลขการจอง<input id="m-code" value="${esc(g.mq.code)}" autocapitalize="characters" placeholder="BSR-2405"></label><label for="m-phone">เบอร์โทรที่ใช้จอง<input id="m-phone" inputmode="tel" value="${esc(g.mq.phone)}" placeholder="089-555-0112"></label>${g.err.m?`<p class="err" role="alert">${g.err.m}</p>`:''}<button class="btn pri wide" data-a="find">ค้นหาการจอง</button>${b?`<div class="sum" style="margin-top:18px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${b.code}</b><span class="pill st-${b.status}">${ST[b.status]}</span></div>${T(b.type).th}<br>${fdl(b.ci)} ถึง ${fdl(b.co)}<div class="tot"><span>${paid(b)>=b.total?'ชำระแล้ว':'ชำระที่โรงแรม'}</span><b>${baht(b.total)}</b></div></div>${b.status==='confirmed'?(g.cc?`<div class="ask"><b>ยืนยันยกเลิกการจองนี้?</b><p class="sm mut">ห้องจะถูกปล่อยให้ผู้อื่นจองทันที${b.pay==='online'?' ระบบจะคืนเงินไปยังช่องทางที่ชำระ':''}</p><button class="btn danger" data-a="gcancel2">ยกเลิกการจอง</button><button class="btn" data-a="gkeep">ไม่ยกเลิก</button></div>`:`<button class="btn danger wide" data-a="gcancel">ยกเลิกการจอง</button>`):''}`:''}</div>`}
+};
+const STEPS=[['search','ค้นหาห้องว่าง'],['results','เลือกประเภทห้อง'],['form','กรอกข้อมูลและเลือกวิธีชำระ'],['done','รับเลขการจอง'],['manage','ดูหรือยกเลิกการจอง']];
+let lastStep='';
+function rg(){
+ const scr=$('#scr');scr.innerHTML=GS[g.step]();if(lastStep!==g.step){scr.scrollTop=0;lastStep=g.step}
+ $('#steps').innerHTML=STEPS.map(([k,l])=>{const dis=(k==='form'&&!g.type)||(k==='done'&&!g.last);return `<li><button data-a="go" data-v="${k}" ${dis?'disabled':''} ${g.step===k?'aria-current="step"':''}>${l}</button></li>`}).join('');
+ $('#log').innerHTML=LOG.slice(0,7).map(l=>`<li><time>${l.t}</time>${esc(l.x)}</li>`).join('');
+}
+const keepForm=()=>{if(!$('#f-name'))return;g.f={name:$('#f-name').value,phone:$('#f-phone').value,email:$('#f-email').value,note:$('#f-note').value}};
+
+const NAV=[['dash','ภาพรวมวันนี้'],['cal','ปฏิทินห้อง'],['list','การจองทั้งหมด'],['walk','จอง walk-in'],['rooms','สถานะห้อง'],['rates','ราคาห้อง'],['rep','รายงาน']];
+const payTag=b=>{const p=paid(b);if(b.status==='cancelled')return '';if(p>=b.total)return `<span class="pill ${b.pays.some(x=>x.m==='online')?'blue':'st-confirmed'}">${b.pays.some(x=>x.m==='online')?'จ่ายออนไลน์แล้ว':'ชำระแล้ว'}</span>`;return `<span class="pill coral">ค้าง ${baht(b.total-p)}</span>`};
+const occOn=d=>B.filter(b=>live(b)&&b.status!=='out'&&b.ci<=d&&d<b.co).length;
+const V={
+dash:()=>{const arr=B.filter(b=>live(b)&&b.ci===TODAY),dep=B.filter(b=>live(b)&&b.co===TODAY),dirty=ROOMS.filter(r=>hk[r.n]==='dirty'),rev=B.flatMap(b=>b.pays).filter(p=>p.d===TODAY).reduce((a,p)=>a+p.amt,0);
+ const rowB=(b,kind)=>`<div class="row"><span class="rn">${b.room}</span><div class="grow"><b>${esc(b.name)}</b><br><span class="sm mut">${T(b.type).name}, ${nt(b.ci,b.co)} คืน</span> ${payTag(b)}</div>${kind==='in'?(b.status==='confirmed'?`<button class="btn sm pri" data-a="open" data-v="${b.code}">เช็กอิน</button>`:`<span class="pill st-${b.status}">${ST[b.status]}</span>`):(b.status==='in'?`<button class="btn sm pri" data-a="open" data-v="${b.code}">เช็กเอาต์</button>`:`<span class="pill st-${b.status}">${ST[b.status]}</span>`)}</div>`;
+ return `<h2>${fdl(TODAY)}</h2><p class="mut">สวัสดีตอนเช้า มีแขกเข้าพัก ${arr.length} รายการ และออก ${dep.length} รายการวันนี้</p><div class="kpis"><div class="kpi"><b>${occOn(TODAY)}/15</b><span>ห้องมีแขกคืนนี้</span></div><div class="kpi"><b>${arr.filter(b=>b.status!=='confirmed').length}/${arr.length}</b><span>เช็กอินแล้ววันนี้</span></div><div class="kpi"><b>${dep.filter(b=>b.status==='out').length}/${dep.length}</b><span>เช็กเอาต์แล้ววันนี้</span></div><div class="kpi"><b>${baht(rev)}</b><span>รับเงินวันนี้</span></div></div><div class="cols"><div class="panel"><h3>เข้าพักวันนี้</h3>${arr.map(b=>rowB(b,'in')).join('')||'<p class="empty">ไม่มีแขกเข้าพักวันนี้</p>'}<p class="sm mut" style="margin-top:8px">การจองแบบจ่ายที่โรงแรมที่ยังไม่เช็กอิน จะถูกยกเลิกอัตโนมัติเวลา 18:00 น.</p></div><div class="panel"><h3>เช็กเอาต์วันนี้</h3>${dep.map(b=>rowB(b,'out')).join('')||'<p class="empty">ไม่มีแขกเช็กเอาต์วันนี้</p>'}<h3 style="margin-top:16px">รอทำความสะอาด</h3>${dirty.length?`<p>${dirty.map(r=>`<span class="pill" style="background:light-dark(#fdf1cf,#3a3014);margin:0 6px 6px 0">ห้อง ${r.n}</span>`).join('')}</p><button class="link" data-a="nav" data-v="rooms">ไปที่สถานะห้อง</button>`:'<p class="empty">ทุกห้องสะอาดพร้อมใช้</p>'}</div></div>`},
+cal:()=>{const days=[...Array(14)].map((_,i)=>ad(TODAY,i)),end=ad(TODAY,14);
+ return `<h2>ปฏิทินห้อง 14 วัน</h2><p class="mut">แตะแถบเพื่อดูการจอง แตะช่องว่างเพื่อจอง walk-in ห้องนั้นในวันนั้น</p><div class="scroll"><div class="cal"><div class="ch"><span></span>${days.map(d=>`<span class="${dw(d)===5||dw(d)===6?'we':''} ${d===TODAY?'now':''}">${TD[dw(d)]}<br><b>${+d.slice(8)}</b></span>`).join('')}</div>${ROOMS.map(r=>{const bs=B.filter(b=>live(b)&&b.status!=='out'&&b.room===r.n&&b.ci<end&&b.co>TODAY);return `<div class="cr ${hk[r.n]==='repair'?'rep':''}"><span class="cl"><b>${r.n}</b> ${T(r.t).name}</span>${days.map((d,i)=>`<button class="cell" style="grid-column:${i+2}" data-a="wi" data-v="${r.n}|${d}" aria-label="จองห้อง ${r.n} วันที่ ${fd(d)}"></button>`).join('')}${bs.map(b=>{const a=Math.max(0,nt(TODAY,b.ci)),e=Math.min(14,nt(TODAY,b.co));return `<button class="bk st-${b.status} ${b.pay==='online'?'on':''}" style="grid-column:${a+2}/${e+2}" data-a="open" data-v="${b.code}" title="${esc(b.name)}">${esc(b.name)}</button>`}).join('')}</div>`}).join('')}</div></div><div class="legend"><span><i class="st-confirmed" style="box-shadow:inset 0 0 0 1.5px var(--leaf)"></i>ยืนยันแล้ว จ่ายที่โรงแรม</span><span><i class="blue" style="box-shadow:inset 0 0 0 1.5px var(--blue)"></i>จ่ายออนไลน์แล้ว</span><span><i class="st-in"></i>เข้าพักอยู่</span><span><i style="background:repeating-linear-gradient(45deg,transparent 0 4px,var(--coral2) 4px 8px);box-shadow:inset 0 0 0 1px var(--coral)"></i>ปิดซ่อม</span></div>`},
+list:()=>`<h2>การจองทั้งหมด</h2><div class="tools"><input id="s-q" type="search" placeholder="ค้นหาชื่อ เบอร์โทร เลขการจอง หรือห้อง" value="${esc(s.q)}" aria-label="ค้นหาการจอง">${[['all','ทั้งหมด'],['confirmed','ยืนยันแล้ว'],['in','เข้าพักอยู่'],['out','เช็กเอาต์แล้ว'],['cancelled','ยกเลิก']].map(([k,l])=>`<button class="chip" data-a="flt" data-v="${k}" aria-pressed="${s.f===k}">${l}</button>`).join('')}</div><div class="scroll"><table class="stack"><thead><tr><th>เลขการจอง</th><th>ผู้จอง</th><th>ห้อง</th><th>วันที่</th><th>สถานะ</th><th class="num">ยอด</th><th>ชำระ</th></tr></thead><tbody id="s-tb">${rowsL()}</tbody></table></div>`,
+walk:()=>{const w=s.wi,rs=avail(w.t,w.ci,w.co);if(!rs.some(r=>r.n===w.room))w.room=rs[0]?.n||'';const ok=w.co>w.ci&&w.ci>=TODAY,tot=ok?price(w.t,w.ci,w.co):0;
+ return `<h2>จอง walk-in หรือโทรจอง</h2><p class="mut">ลูกค้าที่มาหน้าเคาน์เตอร์หรือโทรมา บันทึกที่นี่เพื่อกันห้องทันที</p><div class="form">${s.msg?`<div class="ok"><span>บันทึกการจอง <b>${s.msg}</b> แล้ว</span><button class="btn sm" data-a="open" data-v="${s.msg}">ดูการจอง</button></div>`:''}<div class="two"><label for="w-t">ประเภทห้อง<select id="w-t">${TYPES.map(t=>`<option value="${t.id}" ${t.id===w.t?'selected':''}>${t.th}</option>`).join('')}</select></label><label for="w-room">ห้องที่ว่าง<select id="w-room">${rs.length?rs.map(r=>`<option ${r.n===w.room?'selected':''}>${r.n}</option>`).join(''):'<option value="">ไม่มีห้องว่าง</option>'}</select></label><label for="w-ci">เช็กอิน<input type="date" id="w-ci" value="${w.ci}" min="${TODAY}"></label><label for="w-co">เช็กเอาต์<input type="date" id="w-co" value="${w.co}" min="${ad(w.ci,1)}"></label><label for="w-name">ชื่อผู้เข้าพัก *<input id="w-name" value="${esc(w.name)}"></label><label for="w-phone">เบอร์โทร<input id="w-phone" inputmode="tel" value="${esc(w.phone)}"></label><label for="w-m">รับเงิน<select id="w-m"><option value="cash" ${w.m==='cash'?'selected':''}>เงินสด</option><option value="promptpay" ${w.m==='promptpay'?'selected':''}>PromptPay</option><option value="none" ${w.m==='none'?'selected':''}>ยังไม่รับเงิน (โทรจอง)</option></select></label><div><label>ยอดรวม</label><p class="big" style="margin-top:8px">${ok?baht(tot):'–'}</p><p class="sm mut">${ok?nt(w.ci,w.co)+' คืน':'เลือกวันให้ถูกต้อง'}</p></div></div><label class="ckl"><input type="checkbox" id="w-now" ${w.now?'checked':''}> เช็กอินทันที (เฉพาะการจองที่เข้าพักวันนี้)</label>${s.err?`<p class="err" role="alert">${s.err}</p>`:''}<button class="btn pri" style="margin-top:16px" data-a="wsave" ${rs.length&&ok?'':'disabled'}>บันทึกการจอง</button></div>`},
+rooms:()=>`<h2>สถานะห้อง</h2><p class="mut">แม่บ้านอัปเดตสถานะจากแท็บเล็ตนี้ได้ ห้องที่ปิดซ่อมจะไม่แสดงให้ลูกค้าจอง</p><div class="rooms">${ROOMS.map(r=>{const b=B.find(b=>live(b)&&b.status!=='out'&&b.room===r.n&&b.ci<=TODAY&&TODAY<b.co);return `<div class="rc ${hk[r.n]}"><div style="display:flex;justify-content:space-between;gap:8px"><span><b class="rn">${r.n}</b> <span class="sm mut">${T(r.t).name}</span></span><span class="sm">${b?esc(b.name):'<span class="mut">ว่างคืนนี้</span>'}</span></div><div class="seg">${Object.entries(HK).map(([k,l])=>`<button data-a="hk" data-v="${r.n}|${k}" aria-pressed="${hk[r.n]===k}">${l}</button>`).join('')}</div></div>`}).join('')}</div>`,
+rates:()=>`<h2>ราคาห้อง</h2><p class="mut">ราคาใหม่ใช้กับการจองใหม่ทันที การจองเดิมคงราคาเดิม</p><div class="scroll" style="margin-top:12px"><table class="rates"><thead><tr><th>ประเภท</th><th class="num">จำนวนห้อง</th><th class="num">วันธรรมดา อา.–พฤ.</th><th class="num">วันหยุด ศ.–ส.</th></tr></thead><tbody>${TYPES.map(t=>`<tr><td><b>${t.th}</b><br><span class="sm mut">${t.bed}</span></td><td class="num">${ROOMS.filter(r=>r.t===t.id).length}</td><td class="num"><input type="number" min="0" step="100" id="r-${t.id}-wk" value="${t.wk}" aria-label="ราคาวันธรรมดา ${t.th}"></td><td class="num"><input type="number" min="0" step="100" id="r-${t.id}-we" value="${t.we}" aria-label="ราคาวันหยุด ${t.th}"></td></tr>`).join('')}</tbody></table></div>${s.msg?`<p class="ok">${s.msg}</p>`:''}`,
+rep:()=>{const ps=B.flatMap(b=>b.pays),by=m=>ps.filter(p=>p.m===m).reduce((a,p)=>a+p.amt,0),today=m=>ps.filter(p=>p.m===m&&p.d===TODAY).reduce((a,p)=>a+p.amt,0);const ms=['cash','promptpay','online'],cls={cash:'',promptpay:'s',online:'b'},mx=Math.max(1,...ms.map(by));const days=[...Array(14)].map((_,i)=>ad(TODAY,i)),sold=days.reduce((a,d)=>a+occOn(d),0);
+ const bars=f=>`<div class="bars">${ms.map(m=>`<div class="br"><span>${PM[m].replace(' (Stripe)','')}</span><div class="tr"><i class="${cls[m]}" style="width:${f(m)/mx*100}%"></i></div><b>${baht(f(m))}</b></div>`).join('')}</div>`;
+ return `<h2>รายงาน</h2><p class="mut">ห้องขายแล้ว ${sold} จาก 210 ห้อง-คืน ใน 14 วันข้างหน้า (${Math.round(sold/210*100)}%)</p><div class="cols" style="margin-top:14px"><div class="panel"><h3>ปิดยอดวันนี้</h3>${bars(today)}<p class="sm mut" style="margin-top:10px">รวม ${baht(ms.reduce((a,m)=>a+today(m),0))} ใช้ตรวจเงินในลิ้นชักตอนเปลี่ยนกะ</p></div><div class="panel"><h3>รับเงินทั้งหมดตามช่องทาง</h3>${bars(by)}<p class="sm mut" style="margin-top:10px">รวม ${baht(ps.reduce((a,p)=>a+p.amt,0))} จาก ${B.filter(live).length} การจอง ยกเลิก ${B.filter(b=>!live(b)).length} รายการ</p></div></div><div class="panel" style="margin-top:16px"><h3>อัตราเข้าพัก 14 วันข้างหน้า</h3><div class="occ">${days.map(d=>{const o=occOn(d);return `<div class="${dw(d)===5||dw(d)===6?'we':''}"><span>${Math.round(o/15*100)}%</span><i style="height:${o/15*100}%"></i>${TD[dw(d)]}<br>${+d.slice(8)}</div>`}).join('')}</div></div>`}
+};
+function rowsL(){const q=s.q.trim().toLowerCase();const r=B.filter(b=>(s.f==='all'||b.status===s.f)&&(!q||(b.code+' '+b.name+' '+b.phone+' '+b.room).toLowerCase().includes(q))).sort((a,b)=>a.ci<b.ci?-1:a.ci>b.ci?1:0);
+ return r.map(b=>`<tr><td data-l="เลขการจอง"><button class="codebtn" data-a="open" data-v="${b.code}">${b.code}</button></td><td data-l="ผู้จอง">${esc(b.name)}<br><span class="sm mut">${esc(b.phone)}</span></td><td data-l="ห้อง">${b.room}</td><td data-l="วันที่" style="white-space:nowrap">${fd(b.ci)} – ${fd(b.co)}</td><td data-l="สถานะ"><span class="pill st-${b.status}">${ST[b.status]}</span></td><td data-l="ยอด" class="num">${baht(b.total)}</td><td data-l="ชำระ">${payTag(b)}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">ไม่พบการจองที่ตรงกับการค้นหา</td></tr>'}
+function rs(){
+ const tab=$('#tab');
+ if(!s.login){tab.innerHTML=`<div class="login"><div class="sheet"><h2>เข้าสู่ระบบหลังบ้าน</h2><p class="mut sm" style="margin-top:4px">สำหรับพนักงานบ้านสวนเรือน</p><label for="l-u">อีเมล<input id="l-u" type="email" value="mali@baansuanruean.example" autocomplete="username"></label><label for="l-p">รหัสผ่าน<input id="l-p" type="password" value="prototype" autocomplete="current-password"></label><button class="btn pri wide" data-a="login">เข้าสู่ระบบ</button></div></div>`;$('#modal').hidden=true;return}
+ tab.innerHTML=`<div class="tb"><h2>บ้านสวนเรือน <span class="mut" style="font-weight:500;font-size:15px">หลังบ้าน</span></h2><div class="who"><span>มะลิ, หน้าเคาน์เตอร์</span><button class="btn sm" data-a="logout">ออกจากระบบ</button></div></div><nav class="snav" aria-label="เมนูหลังบ้าน">${NAV.map(([k,l])=>`<button data-a="nav" data-v="${k}" ${s.v===k?'aria-current="page"':''}>${l}</button>`).join('')}</nav><div class="main" id="main">${V[s.v]()}</div>`;
+ const m=$('#modal');const b=s.modal&&B.find(x=>x.code===s.modal);
+ if(!b){m.hidden=true;m.innerHTML='';return}
+ const p=paid(b),due=b.total-p;
+ m.innerHTML=`<div class="ov" data-a="close"></div><div class="md" role="dialog" aria-modal="true" aria-labelledby="md-h"><div class="mh"><div><h3 id="md-h">${b.code}</h3><span class="pill st-${b.status}">${ST[b.status]}</span> ${payTag(b)}</div><button class="x" data-a="close" aria-label="ปิด">×</button></div><dl class="dl"><dt>ผู้จอง</dt><dd>${esc(b.name)}<br><span class="mut sm">${esc(b.phone)}${b.email?', '+esc(b.email):''}</span></dd><dt>ห้อง</dt><dd>${b.room} ${T(b.type).th}</dd><dt>วันที่</dt><dd>${fdl(b.ci)} ถึง ${fdl(b.co)} (${nt(b.ci,b.co)} คืน)</dd><dt>ช่องทาง</dt><dd>${b.src==='walkin'?'Walk-in หรือโทรจอง':'เว็บไซต์'}</dd>${b.note?`<dt>คำขอพิเศษ</dt><dd>${esc(b.note)}</dd>`:''}</dl><div class="money"><div><span class="mut">ยอดรวม</span><b>${baht(b.total)}</b></div><div><span class="mut">ชำระแล้ว</span><b>${baht(p)}</b></div><div><span class="mut">คงค้าง</span><b class="${due>0?'cor':''}">${baht(due)}</b></div></div>${b.pays.map(x=>`<p class="sm mut" style="margin-top:6px">${fd(x.d)} รับ ${baht(x.amt)} ทาง ${PM[x.m]}</p>`).join('')}${due>0&&live(b)?`<div class="payrow"><select id="md-m" aria-label="วิธีรับเงิน"><option value="cash">เงินสด</option><option value="promptpay">PromptPay</option></select><button class="btn" data-a="pay">รับเงิน ${baht(due)}</button></div>`:''}<div class="acts">${b.status==='confirmed'?`<button class="btn pri" data-a="cin" ${b.ci>TODAY?'disabled':''}>เช็กอิน</button><button class="btn danger" data-a="cancel">ยกเลิกการจอง</button>`:''}${b.status==='in'?`<button class="btn pri" data-a="cout" ${due>0?'disabled':''}>เช็กเอาต์</button>`:''}</div>${b.status==='confirmed'&&b.ci>TODAY?`<p class="sm mut" style="margin-top:8px">เช็กอินได้ตั้งแต่วันที่ ${fd(b.ci)}</p>`:''}${b.status==='in'&&due>0?'<p class="sm mut" style="margin-top:8px">รับเงินให้ครบก่อนเช็กเอาต์</p>':''}${s.cc?`<div class="ask"><b>ยืนยันยกเลิก ${b.code}?</b><p class="sm mut">ห้อง ${b.room} จะว่างให้จองได้ทันที${p>0?' และต้องคืนเงิน '+baht(p)+' ให้ลูกค้า':''}</p><button class="btn danger" data-a="cancel2">ยืนยันยกเลิก</button><button class="btn" data-a="nocancel">ไม่ยกเลิก</button></div>`:''}</div>`;
+ m.hidden=false;
+}
+const keepWi=()=>{if(!$('#w-name'))return;Object.assign(s.wi,{t:$('#w-t').value,room:$('#w-room').value,ci:$('#w-ci').value,co:$('#w-co').value,name:$('#w-name').value,phone:$('#w-phone').value,m:$('#w-m').value,now:$('#w-now').checked})};
+const render=()=>{rg();rs()};
+const A={
+ go:v=>{if(v==='manage'&&g.last&&!g.mq.code)g.mq={code:g.last.code,phone:g.last.phone};g.err={};g.cc=false;g.step=v;rg()},
+ search:()=>{const ci=$('#g-ci').value,co=$('#g-co').value,n=+$('#g-n').value;g.err={};Object.assign(g,{ci,co,n});if(!ci||!co||co<=ci)g.err.date='วันเช็กเอาต์ต้องอยู่หลังวันเช็กอิน';else if(ci<TODAY)g.err.date='เลือกวันเช็กอินตั้งแต่วันนี้เป็นต้นไป';else if(nt(ci,co)>14)g.err.date='จองออนไลน์ได้สูงสุด 14 คืน หากพักนานกว่านั้นโทร 053-555-015';else g.step='results';rg()},
+ pick:v=>{g.type=v;g.err={};g.step='form';rg()},
+ book:()=>{keepForm();const f=g.f;g.err={};if(!f.name.trim())g.err.name='กรุณากรอกชื่อผู้เข้าพัก';if(f.phone.replace(/\D/g,'').length<9)g.err.phone='กรุณากรอกเบอร์โทรให้ครบ';const r=avail(g.type,g.ci,g.co)[0];if(!r)g.err.room='ขออภัย ห้องประเภทนี้เพิ่งเต็ม กรุณาเลือกประเภทอื่น';if(Object.keys(g.err).length)return rg();
+  const b=add({room:r.n,ci:g.ci,co:g.co,name:f.name.trim(),phone:f.phone.trim(),email:f.email.trim(),note:f.note.trim(),status:'confirmed',pay:g.pay});
+  if(g.pay==='online'){b.pays.push({amt:b.total,m:'online',d:TODAY});log(`Stripe รับชำระ ${baht(b.total)} สำเร็จ (${b.code})`)}
+  if(b.email)log(`อีเมลยืนยันส่งถึง ${b.name} (${b.code})`);
+  log(`LINE แจ้งพนักงาน: จองใหม่ ${b.code} ห้อง ${b.room} ${fd(b.ci)} ถึง ${fd(b.co)}`);
+  g.last=b;g.mq={code:'',phone:''};g.found=null;g.f={name:'',phone:'',email:'',note:''};g.step='done';render()},
+ find:()=>{g.mq={code:$('#m-code').value,phone:$('#m-phone').value};const c=g.mq.code.trim().toUpperCase(),p=g.mq.phone.replace(/\D/g,'');g.cc=false;g.found=B.find(b=>b.code===c&&b.phone.replace(/\D/g,'')===p)||null;g.err={m:g.found?'':'ไม่พบการจอง ตรวจสอบเลขการจองและเบอร์โทรอีกครั้ง'};rg()},
+ gcancel:()=>{g.cc=true;rg()},gkeep:()=>{g.cc=false;rg()},
+ gcancel2:()=>{const b=g.found;b.status='cancelled';g.cc=false;log(`LINE แจ้งพนักงาน: ลูกค้ายกเลิก ${b.code} ห้อง ${b.room}`);if(paid(b))log(`Stripe คืนเงิน ${baht(paid(b))} (${b.code})`);render()},
+ nav:v=>{s.v=v;s.msg='';s.err='';rs();const m=$('#main');if(m)m.scrollTop=0},
+ open:v=>{s.modal=v;s.cc=false;rs();$('.md .x')?.focus()},
+ close:()=>{s.modal=null;s.cc=false;rs()},
+ pay:()=>{const b=B.find(x=>x.code===s.modal),m=$('#md-m').value,amt=b.total-paid(b);b.pays.push({amt,m,d:TODAY});log(`รับเงิน ${baht(amt)} ทาง ${PM[m]} (${b.code})`);render()},
+ cin:()=>{const b=B.find(x=>x.code===s.modal);b.status='in';log(`เช็กอิน ${b.code} ห้อง ${b.room}`);render()},
+ cout:()=>{const b=B.find(x=>x.code===s.modal);b.status='out';hk[b.room]='dirty';log(`เช็กเอาต์ ${b.code} ห้อง ${b.room} รอทำความสะอาด`);render()},
+ cancel:()=>{s.cc=true;rs()},nocancel:()=>{s.cc=false;rs()},
+ cancel2:()=>{const b=B.find(x=>x.code===s.modal);b.status='cancelled';s.cc=false;log(`พนักงานยกเลิก ${b.code} ห้อง ${b.room} ว่างแล้ว`);render()},
+ wi:v=>{const[n,d]=v.split('|');Object.assign(s.wi,{t:tOf(n),room:n,ci:d,co:ad(d,1),now:d===TODAY});s.v='walk';s.msg='';s.err='';rs()},
+ wsave:()=>{keepWi();const w=s.wi;s.err='';if(!w.name.trim())s.err='กรุณากรอกชื่อผู้เข้าพัก';else if(!w.room||!free(w.room,w.ci,w.co))s.err='ห้องนี้ไม่ว่างในวันที่เลือก';if(s.err)return rs();
+  const b=add({room:w.room,ci:w.ci,co:w.co,name:w.name.trim(),phone:w.phone.trim(),status:w.now&&w.ci===TODAY?'in':'confirmed',pay:'hotel',src:'walkin'});
+  if(w.m!=='none')b.pays.push({amt:b.total,m:w.m,d:TODAY});log(`บันทึก walk-in ${b.code} ห้อง ${b.room}`);
+  s.msg=b.code;Object.assign(w,{name:'',phone:''});render()},
+ hk:v=>{const[n,k]=v.split('|');hk[n]=k;log(`ห้อง ${n}: ${HK[k]}`);render()},
+ flt:v=>{s.f=v;rs()},
+ logout:()=>{s.login=false;s.modal=null;rs()},login:()=>{s.login=true;rs()}
+};
+document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el||el.disabled)return;const f=A[el.dataset.a];if(f){e.preventDefault();f(el.dataset.v)}});
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.name==='pay'){keepForm();g.pay=t.value;rg()}
+ else if(['w-t','w-ci','w-co','w-m','w-room','w-now'].includes(t.id)){keepWi();if(t.id==='w-ci'&&s.wi.co<=s.wi.ci)s.wi.co=ad(s.wi.ci,1);s.msg='';rs()}
+ else if(/^r-/.test(t.id)){const[,id,k]=t.id.split('-');const v=Math.max(0,Math.round(+t.value||0));T(id)[k]=v;s.msg=`บันทึกราคา${T(id).th} ${k==='wk'?'วันธรรมดา':'วันหยุด'} ${baht(v)} แล้ว`;log(`แก้ราคา ${T(id).name} ${k==='wk'?'วันธรรมดา':'วันหยุด'} เป็น ${baht(v)}`);render()}});
+document.addEventListener('input',e=>{if(e.target.id==='s-q'){s.q=e.target.value;$('#s-tb').innerHTML=rowsL()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&s.modal)A.close()});
+const route=()=>{const st=location.hash==='#staff';$('#v-guest').hidden=st;$('#v-staff').hidden=!st;$('#t-guest').setAttribute('aria-selected',!st);$('#t-staff').setAttribute('aria-selected',st);if(!st&&s.modal){s.modal=null;rs()}};
+window.addEventListener('hashchange',route);
+render();route();
+}
+</script>
+</body>
+</html>

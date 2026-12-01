@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-prompt), system-ui, -apple-system, sans-serif;
+  --color-brand: #1F4E46;
+  --color-brand-dark: #163A34;
+  --color-gold: #B88A44;
+  --color-cream: #FAF8F5;
+}
+
+body {
+  font-family: var(--font-prompt), system-ui, -apple-system, sans-serif;
+}
+
+/* Smooth scrollbar for horizontal calendar on tablet */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #f1ede6;
+}
+::-webkit-scrollbar-thumb {
+  background: #c7bfb2;
+  border-radius: 9999px;
+}
