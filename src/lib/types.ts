@@ -121,6 +121,13 @@ export interface HotelSettings {
   auto_cancel_cutoff: string;
   promptpay_id: string;
   promptpay_name: string;
+  seo_title: string;
+  seo_description: string;
+  seo_keywords: string;
+  seo_og_image: string;
+  seo_site_url: string;
+  seo_allow_indexing: boolean;
+  seo_google_verification: string;
 }
 
 export const HOTEL_INFO = {

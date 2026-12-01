@@ -172,13 +172,29 @@ async function initAndSeed(): Promise<void> {
     );
   `);
 
+  // Safe additive migration for SEO columns on existing databases
+  await pool.query(`
+    ALTER TABLE hotel_settings ADD COLUMN IF NOT EXISTS seo_title TEXT NOT NULL DEFAULT '';
+    ALTER TABLE hotel_settings ADD COLUMN IF NOT EXISTS seo_description TEXT NOT NULL DEFAULT '';
+    ALTER TABLE hotel_settings ADD COLUMN IF NOT EXISTS seo_keywords TEXT NOT NULL DEFAULT '';
+    ALTER TABLE hotel_settings ADD COLUMN IF NOT EXISTS seo_og_image TEXT NOT NULL DEFAULT '';
+    ALTER TABLE hotel_settings ADD COLUMN IF NOT EXISTS seo_site_url TEXT NOT NULL DEFAULT '';
+    ALTER TABLE hotel_settings ADD COLUMN IF NOT EXISTS seo_allow_indexing BOOLEAN NOT NULL DEFAULT TRUE;
+    ALTER TABLE hotel_settings ADD COLUMN IF NOT EXISTS seo_google_verification TEXT NOT NULL DEFAULT '';
+  `);
+
   // Ensure default hotel_settings row exists even on already-seeded DBs
   await pool.query(
     `INSERT INTO hotel_settings (
       id, name, name_en, tagline, logo_url, hero_image, address, phone, email,
       line_id, check_in_time, check_out_time, auto_cancel_cutoff,
-      promptpay_id, promptpay_name, updated_at
-    ) VALUES (1, $1, $2, $3, '', '/images/hero.jpg', $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+      promptpay_id, promptpay_name,
+      seo_title, seo_description, seo_keywords, seo_og_image, seo_site_url,
+      seo_allow_indexing, seo_google_verification, updated_at
+    ) VALUES (
+      1, $1, $2, $3, '', '/images/hero.jpg', $4, $5, $6, $7, $8, $9, $10, $11, $12,
+      $13, $14, $15, '', '', TRUE, '', $16
+    )
     ON CONFLICT (id) DO NOTHING`,
     [
       HOTEL_INFO.name,
@@ -193,6 +209,9 @@ async function initAndSeed(): Promise<void> {
       HOTEL_INFO.autoCancelCutoff,
       HOTEL_INFO.promptPayId,
       HOTEL_INFO.promptPayName,
+      `${HOTEL_INFO.name} | จองห้องพักออนไลน์ราคาดีที่สุด`,
+      `${HOTEL_INFO.tagline} จองห้องพักโดยตรงกับโรงแรม ไม่มีค่าธรรมเนียมแฝง เช็กห้องว่างและยืนยันทันที`,
+      'จองโรงแรม, บูทีคโฮเทล, ที่พักเชียงใหม่, ที่พักนิมมาน, โรงแรมราคาดี',
       nowTimestamp(),
     ]
   );
@@ -643,6 +662,10 @@ async function initAndSeed(): Promise<void> {
 }
 
 export async function getHotelSettings(): Promise<HotelSettings> {
+  const defaultSeoTitle = `${HOTEL_INFO.name} | จองห้องพักออนไลน์ราคาดีที่สุด`;
+  const defaultSeoDesc = `${HOTEL_INFO.tagline} จองห้องพักโดยตรงกับโรงแรม เช็กห้องว่างและยืนยันทันที`;
+  const defaultSeoKeywords = 'จองโรงแรม, บูทีคโฮเทล, ที่พักเชียงใหม่, ที่พักนิมมาน';
+
   const row = await queryOne('SELECT * FROM hotel_settings WHERE id = 1');
   if (!row) {
     return {
@@ -660,10 +683,18 @@ export async function getHotelSettings(): Promise<HotelSettings> {
       auto_cancel_cutoff: HOTEL_INFO.autoCancelCutoff,
       promptpay_id: HOTEL_INFO.promptPayId,
       promptpay_name: HOTEL_INFO.promptPayName,
+      seo_title: defaultSeoTitle,
+      seo_description: defaultSeoDesc,
+      seo_keywords: defaultSeoKeywords,
+      seo_og_image: '',
+      seo_site_url: '',
+      seo_allow_indexing: true,
+      seo_google_verification: '',
     };
   }
+  const name = String(row.name);
   return {
-    name: String(row.name),
+    name,
     name_en: String(row.name_en),
     tagline: String(row.tagline),
     logo_url: String(row.logo_url || ''),
@@ -677,6 +708,13 @@ export async function getHotelSettings(): Promise<HotelSettings> {
     auto_cancel_cutoff: String(row.auto_cancel_cutoff),
     promptpay_id: String(row.promptpay_id),
     promptpay_name: String(row.promptpay_name),
+    seo_title: String(row.seo_title || `${name} | จองห้องพักออนไลน์`),
+    seo_description: String(row.seo_description || row.tagline || defaultSeoDesc),
+    seo_keywords: String(row.seo_keywords || defaultSeoKeywords),
+    seo_og_image: String(row.seo_og_image || ''),
+    seo_site_url: String(row.seo_site_url || ''),
+    seo_allow_indexing: row.seo_allow_indexing !== false,
+    seo_google_verification: String(row.seo_google_verification || ''),
   };
 }
 

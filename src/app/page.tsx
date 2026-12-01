@@ -32,8 +32,35 @@ export default async function HomePage() {
   const today = getTodayISO();
   const defaultOut = addDays(today, 2);
 
+  const minPrice = Math.min(...roomTypes.map((r) => r.weekday_price), 1200);
+  const maxPrice = Math.max(...roomTypes.map((r) => r.holiday_price), 4800);
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Hotel',
+    name: settings.name,
+    alternateName: settings.name_en,
+    description: settings.seo_description || settings.tagline,
+    telephone: settings.phone,
+    email: settings.email,
+    address: settings.address,
+    checkinTime: settings.check_in_time,
+    checkoutTime: settings.check_out_time,
+    priceRange: `฿${minPrice.toLocaleString('en-US')} - ฿${maxPrice.toLocaleString('en-US')}`,
+    url: settings.seo_site_url || undefined,
+    image:
+      settings.seo_og_image && !settings.seo_og_image.startsWith('data:')
+        ? settings.seo_og_image
+        : settings.hero_image && !settings.hero_image.startsWith('data:')
+        ? settings.hero_image
+        : undefined,
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF8F5]">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <GuestHeader initialSettings={settings} />
 
       {/* Hero Section */}

@@ -4,8 +4,11 @@ import { useEffect, useState } from 'react';
 import {
   Building2,
   Check,
+  ExternalLink,
+  Globe,
   Image as ImageIcon,
   Save,
+  Search,
   Sun,
   Trash2,
   Upload,
@@ -122,10 +125,10 @@ export function SettingsTab({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-[#1C1917]">
-            ตั้งค่าชื่อโรงแรม & โลโก้
+            ตั้งค่าโรงแรม โลโก้ และ SEO
           </h1>
           <p className="text-xs sm:text-sm text-[#57534E]">
-            ปรับแต่งชื่อโรงแรม โลโก้ รูปปกหน้าแรก ข้อมูลติดต่อ และบัญชีพร้อมเพย์ (อัปเดตหน้าเว็บลูกค้าทันที)
+            ปรับแต่งชื่อโรงแรม โลโก้ รูปปก ข้อมูลติดต่อ พร้อมเพย์ และการตั้งค่า SEO สำหรับ Google และโซเชียล
           </p>
         </div>
 
@@ -359,6 +362,172 @@ export function SettingsTab({
               className="w-full h-10 px-3 rounded-xl border border-[#DDD6CA] bg-[#FAF8F5] text-sm"
             />
           </div>
+        </div>
+      </section>
+
+      {/* SEO & Social Sharing Section */}
+      <section className="bg-white rounded-2xl border border-[#E7E2D8] p-5 sm:p-6 space-y-5 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-bold text-base text-[#1C1917] flex items-center gap-2">
+            <Globe className="w-5 h-5 text-[#1F4E46]" />
+            ตั้งค่า SEO (Google Search & แชร์ลิงก์ LINE / Facebook)
+          </h2>
+          <div className="flex items-center gap-2 text-[11px]">
+            <a
+              href="/robots.txt"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#FAF8F5] border border-[#E7E2D8] text-[#57534E] hover:text-[#1F4E46]"
+            >
+              robots.txt <ExternalLink className="w-3 h-3" />
+            </a>
+            <a
+              href="/sitemap.xml"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#FAF8F5] border border-[#E7E2D8] text-[#57534E] hover:text-[#1F4E46]"
+            >
+              sitemap.xml <ExternalLink className="w-3 h-3" />
+            </a>
+          </div>
+        </div>
+
+        {/* Live Google Search Snippet Preview */}
+        <div className="bg-[#FAF8F5] rounded-2xl border border-[#ECE7DE] p-4 space-y-2">
+          <div className="text-[11px] font-medium text-[#78716C] flex items-center gap-1.5">
+            <Search className="w-3.5 h-3.5" /> ตัวอย่างการแสดงผลบน Google Search:
+          </div>
+          <div className="bg-white rounded-xl border border-[#E7E2D8] p-4 space-y-1">
+            <div className="text-xs text-[#57534E] truncate">
+              {settings.seo_site_url || 'https://hotel-booking-ochre-ten.vercel.app'}
+            </div>
+            <div className="text-base font-semibold text-[#1a0dab] leading-snug line-clamp-1">
+              {settings.seo_title || `${settings.name} | จองห้องพักออนไลน์`}
+            </div>
+            <div className="text-xs text-[#4d5156] leading-relaxed line-clamp-2">
+              {settings.seo_description || settings.tagline}
+            </div>
+          </div>
+        </div>
+
+        {/* SEO Fields */}
+        <div className="space-y-4">
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <label className="text-xs font-medium text-[#57534E]">
+                Meta Title (หัวข้อที่แสดงบน Google และแท็บเบราว์เซอร์)
+              </label>
+              <span
+                className={`text-[11px] ${
+                  settings.seo_title.length > 60 ? 'text-amber-600 font-semibold' : 'text-[#78716C]'
+                }`}
+              >
+                {settings.seo_title.length} / 60 ตัวอักษร
+              </span>
+            </div>
+            <input
+              type="text"
+              placeholder={`${settings.name} | จองห้องพักออนไลน์ราคาดีที่สุด`}
+              value={settings.seo_title}
+              onChange={(e) => update('seo_title', e.target.value)}
+              className="w-full h-11 px-3.5 rounded-xl border border-[#DDD6CA] bg-[#FAF8F5] text-sm"
+            />
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <label className="text-xs font-medium text-[#57534E]">
+                Meta Description (คำอธิบายเว็บไซต์บน Google)
+              </label>
+              <span
+                className={`text-[11px] ${
+                  settings.seo_description.length > 160
+                    ? 'text-amber-600 font-semibold'
+                    : 'text-[#78716C]'
+                }`}
+              >
+                {settings.seo_description.length} / 160 ตัวอักษร
+              </span>
+            </div>
+            <textarea
+              rows={3}
+              placeholder="คำอธิบายจุดเด่นโรงแรม ทำเล และข้อเสนอจองตรง..."
+              value={settings.seo_description}
+              onChange={(e) => update('seo_description', e.target.value)}
+              className="w-full p-3.5 rounded-xl border border-[#DDD6CA] bg-[#FAF8F5] text-sm"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-[#57534E] mb-1">
+              คำค้นหา (Keywords — คั่นด้วยเครื่องหมายจุลภาค ,)
+            </label>
+            <input
+              type="text"
+              placeholder="จองโรงแรม, บูทีคโฮเทล, ที่พักเชียงใหม่, ที่พักนิมมาน"
+              value={settings.seo_keywords}
+              onChange={(e) => update('seo_keywords', e.target.value)}
+              className="w-full h-10 px-3.5 rounded-xl border border-[#DDD6CA] bg-[#FAF8F5] text-sm"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-medium text-[#57534E] mb-1">
+                URL หลักของเว็บไซต์ (Site URL / Canonical)
+              </label>
+              <input
+                type="url"
+                placeholder="https://hotel-booking-ochre-ten.vercel.app"
+                value={settings.seo_site_url}
+                onChange={(e) => update('seo_site_url', e.target.value)}
+                className="w-full h-10 px-3.5 rounded-xl border border-[#DDD6CA] bg-[#FAF8F5] text-sm"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-[#57534E] mb-1">
+                Google Search Console Verification Code
+              </label>
+              <input
+                type="text"
+                placeholder="เช่น google-site-verification token"
+                value={settings.seo_google_verification}
+                onChange={(e) => update('seo_google_verification', e.target.value)}
+                className="w-full h-10 px-3.5 rounded-xl border border-[#DDD6CA] bg-[#FAF8F5] text-sm"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-[#57534E] mb-1">
+              URL รูปภาพแชร์โซเชียล (OG Image สำหรับ LINE / Facebook · แนะนำ 1200×630px)
+            </label>
+            <input
+              type="text"
+              placeholder="เว้นว่างไว้เพื่อใช้รูปปกหน้าแรก (/images/hero.jpg) หรือวาง https://..."
+              value={settings.seo_og_image}
+              onChange={(e) => update('seo_og_image', e.target.value)}
+              className="w-full h-10 px-3.5 rounded-xl border border-[#DDD6CA] bg-[#FAF8F5] text-sm"
+            />
+          </div>
+
+          <label className="flex items-center gap-3 p-3.5 rounded-xl bg-[#FAF8F5] border border-[#ECE7DE] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={settings.seo_allow_indexing}
+              onChange={(e) => update('seo_allow_indexing', e.target.checked)}
+              className="w-4 h-4 accent-[#1F4E46]"
+            />
+            <div>
+              <div className="text-sm font-semibold text-[#1C1917]">
+                อนุญาตให้ Google และ Search Engine เก็บดัชนีเว็บไซต์ (Index)
+              </div>
+              <div className="text-[11px] text-[#78716C]">
+                ระบบจะปิดกั้นหน้าหลังบ้าน (/staff) และ API ไม่ให้ติด Google ให้อัตโนมัติอยู่แล้ว
+              </div>
+            </div>
+          </label>
         </div>
       </section>
     </form>
