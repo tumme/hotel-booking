@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   Calendar,
@@ -8,9 +8,10 @@ import {
   Search,
   XCircle,
 } from 'lucide-react';
+import { BookingPdfDownload } from '@/components/BookingPdfDownload';
 import { GuestHeader } from '@/components/GuestHeader';
 import { formatBaht, formatThaiDate } from '@/lib/pricing';
-import type { Booking, BookingStatus } from '@/lib/types';
+import type { Booking, BookingStatus, HotelSettings } from '@/lib/types';
 
 const STATUS_BADGE: Record<BookingStatus, { label: string; cls: string }> = {
   confirmed: { label: 'ยืนยันการจองแล้ว', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
@@ -29,6 +30,14 @@ export default function ManageBookingPage() {
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
+  const [settings, setSettings] = useState<HotelSettings | null>(null);
+
+  useEffect(() => {
+    fetch('/api/hotel-settings')
+      .then((r) => r.json())
+      .then((d) => setSettings(d.settings || null))
+      .catch(() => {});
+  }, []);
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -214,6 +223,12 @@ export default function ManageBookingPage() {
                   กรุณาเช็กอินก่อน {booking.auto_cancel_time} น. ของวันเข้าพัก
                   มิฉะนั้นการจองจะถูกยกเลิกอัตโนมัติ
                 </span>
+              </div>
+            )}
+
+            {settings && booking.booking_status !== 'cancelled' && (
+              <div className="pt-2 border-t border-[#F0ECE4]">
+                <BookingPdfDownload booking={booking} settings={settings} showPrint={false} />
               </div>
             )}
 

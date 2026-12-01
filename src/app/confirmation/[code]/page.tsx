@@ -9,6 +9,7 @@ import {
   Receipt,
   User,
 } from 'lucide-react';
+import { BookingPdfDownload } from '@/components/BookingPdfDownload';
 import { GuestHeader } from '@/components/GuestHeader';
 import { getBookingByCode, getHotelSettings } from '@/lib/db';
 import { formatBaht, formatThaiDate } from '@/lib/pricing';
@@ -76,6 +77,10 @@ export default async function ConfirmationPage({
             <div className="text-2xl font-bold tracking-wide text-[#1F4E46] mt-0.5 select-all">
               {booking.booking_code}
             </div>
+          </div>
+
+          <div className="mt-5 max-w-md mx-auto">
+            <BookingPdfDownload booking={booking} settings={settings} />
           </div>
         </div>
 
