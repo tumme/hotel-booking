@@ -9,6 +9,8 @@ import {
   type BookingStatus,
   type HolidayPeriod,
   type HotelSettings,
+  type Member,
+  type MemberTier,
   type NightlyRate,
   type Payment,
   type PaymentMethod,
@@ -152,6 +154,21 @@ async function initAndSeed(): Promise<void> {
       role TEXT NOT NULL DEFAULT 'receptionist'
     );
 
+    CREATE TABLE IF NOT EXISTS members (
+      id SERIAL PRIMARY KEY,
+      member_code TEXT UNIQUE NOT NULL,
+      full_name TEXT NOT NULL,
+      phone TEXT UNIQUE NOT NULL,
+      email TEXT NOT NULL DEFAULT '',
+      password_hash TEXT NOT NULL,
+      tier TEXT NOT NULL DEFAULT 'silver',
+      points INTEGER NOT NULL DEFAULT 0,
+      total_stays INTEGER NOT NULL DEFAULT 0,
+      total_spent INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS hotel_settings (
       id INTEGER PRIMARY KEY DEFAULT 1,
       name TEXT NOT NULL,
@@ -182,6 +199,28 @@ async function initAndSeed(): Promise<void> {
     ALTER TABLE hotel_settings ADD COLUMN IF NOT EXISTS seo_allow_indexing BOOLEAN NOT NULL DEFAULT TRUE;
     ALTER TABLE hotel_settings ADD COLUMN IF NOT EXISTS seo_google_verification TEXT NOT NULL DEFAULT '';
   `);
+
+  // Safe additive migration for member columns on bookings
+  await pool.query(`
+    ALTER TABLE bookings ADD COLUMN IF NOT EXISTS member_id INTEGER REFERENCES members(id) ON DELETE SET NULL;
+    ALTER TABLE bookings ADD COLUMN IF NOT EXISTS member_discount INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE bookings ADD COLUMN IF NOT EXISTS points_earned INTEGER NOT NULL DEFAULT 0;
+  `);
+
+  // Seed 2 demo members if members table is empty
+  const memCount = await pool.query<{ c: string }>('SELECT COUNT(*)::text as c FROM members');
+  if (Number(memCount.rows[0]?.c || 0) === 0) {
+    const ts = nowTimestamp();
+    await pool.query(
+      `INSERT INTO members (
+        member_code, full_name, phone, email, password_hash, tier, points, total_stays, total_spent, created_at, updated_at
+      ) VALUES
+        ('MEM-1001', 'คุณณัฐธิดา แสงจันทร์', '0819998877', 'natthida@example.com', $1, 'gold', 180, 3, 12400, $2, $2),
+        ('MEM-1002', 'คุณอภิชาติ มณีรัตน์', '0823456789', 'apichat@example.com', $1, 'silver', 65, 1, 5400, $2, $2)
+      ON CONFLICT (phone) DO NOTHING`,
+      [hashPassword('1234'), ts]
+    );
+  }
 
   // Ensure default hotel_settings row exists even on already-seeded DBs
   await pool.query(
@@ -825,6 +864,9 @@ export function mapBookingRow(r: Record<string, unknown>, payments?: Payment[]):
     booking_status: String(r.booking_status) as BookingStatus,
     source: String(r.source) as BookingSource,
     auto_cancel_time: r.auto_cancel_time ? String(r.auto_cancel_time) : null,
+    member_id: r.member_id ? Number(r.member_id) : null,
+    member_discount: Number(r.member_discount || 0),
+    points_earned: Number(r.points_earned || 0),
     created_at: String(r.created_at),
     updated_at: String(r.updated_at),
     payments,
@@ -867,6 +909,37 @@ export async function getBookingByCode(code: string): Promise<Booking | null> {
 
 export function normalizePhone(phone: string): string {
   return phone.replace(/[^0-9]/g, '');
+}
+
+export function mapMemberRow(r: Record<string, unknown>): Member {
+  return {
+    id: Number(r.id),
+    member_code: String(r.member_code),
+    full_name: String(r.full_name),
+    phone: String(r.phone),
+    email: String(r.email || ''),
+    tier: (String(r.tier || 'silver') as MemberTier),
+    points: Number(r.points || 0),
+    total_stays: Number(r.total_stays || 0),
+    total_spent: Number(r.total_spent || 0),
+    created_at: String(r.created_at),
+    updated_at: String(r.updated_at),
+  };
+}
+
+export async function getMemberById(id: number): Promise<Member | null> {
+  const row = await queryOne('SELECT * FROM members WHERE id = $1', [id]);
+  return row ? mapMemberRow(row) : null;
+}
+
+export async function getMembers(): Promise<Member[]> {
+  const rows = await query('SELECT * FROM members ORDER BY id DESC');
+  return rows.map(mapMemberRow);
+}
+
+export function generateMemberCode(): string {
+  const rand = crypto.randomInt(1000, 9999);
+  return `MEM-${rand}`;
 }
 
 export function generateBookingCode(): string {

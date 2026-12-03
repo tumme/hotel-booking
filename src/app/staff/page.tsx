@@ -7,6 +7,7 @@ import {
   BarChart3,
   BedDouble,
   CalendarDays,
+  Crown,
   ExternalLink,
   LayoutDashboard,
   LogOut,
@@ -18,6 +19,7 @@ import {
 import { BookingDetailModal } from '@/components/staff/BookingDetailModal';
 import { CalendarTab } from '@/components/staff/CalendarTab';
 import { DashboardTab } from '@/components/staff/DashboardTab';
+import { MembersTab } from '@/components/staff/MembersTab';
 import { PricingTab } from '@/components/staff/PricingTab';
 import { ReportsTab } from '@/components/staff/ReportsTab';
 import { RoomStatusTab } from '@/components/staff/RoomStatusTab';
@@ -31,6 +33,7 @@ type TabId =
   | 'walkin'
   | 'rooms'
   | 'pricing'
+  | 'members'
   | 'reports'
   | 'settings';
 
@@ -40,6 +43,7 @@ const NAV_ITEMS: Array<{ id: TabId; label: string; icon: typeof LayoutDashboard 
   { id: 'walkin', label: 'จอง Walk-in', icon: UserPlus },
   { id: 'rooms', label: 'สถานะห้อง', icon: BedDouble },
   { id: 'pricing', label: 'จัดการห้อง & ราคา', icon: Tag },
+  { id: 'members', label: 'สมาชิก (Members)', icon: Crown },
   { id: 'reports', label: 'รายงาน', icon: BarChart3 },
   { id: 'settings', label: 'ตั้งค่าโรงแรม', icon: Settings },
 ];
@@ -248,6 +252,8 @@ export default function StaffBackofficePage() {
         )}
 
         {activeTab === 'pricing' && <PricingTab onUpdated={triggerRefresh} />}
+
+        {activeTab === 'members' && <MembersTab />}
 
         {activeTab === 'reports' && <ReportsTab refreshKey={refreshKey} />}
 

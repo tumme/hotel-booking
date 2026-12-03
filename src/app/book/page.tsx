@@ -9,13 +9,22 @@ import {
   Building2,
   CheckCircle2,
   CreditCard,
+  Crown,
   Lock,
   QrCode,
   ShieldCheck,
+  Sparkles,
 } from 'lucide-react';
 import { GuestHeader } from '@/components/GuestHeader';
 import { formatBaht, formatThaiDate } from '@/lib/pricing';
-import { HOTEL_INFO, type NightlyRate, type PaymentOption, type RoomType } from '@/lib/types';
+import {
+  HOTEL_INFO,
+  MEMBER_TIERS,
+  type Member,
+  type NightlyRate,
+  type PaymentOption,
+  type RoomType,
+} from '@/lib/types';
 
 interface SearchResultItem {
   roomType: RoomType;
@@ -55,6 +64,23 @@ function BookContent() {
   const [qrDataUrl, setQrDataUrl] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  // Active member (for auto-fill & discount)
+  const [member, setMember] = useState<Member | null>(null);
+
+  useEffect(() => {
+    fetch('/api/member/me')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.member) {
+          setMember(d.member);
+          setGuestName((prev) => prev || d.member.full_name || '');
+          setGuestPhone((prev) => prev || d.member.phone || '');
+          setGuestEmail((prev) => prev || d.member.email || '');
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   useEffect(() => {
     if (!roomTypeId || !checkIn || !checkOut) {
       setError('ข้อมูลการจองไม่ครบถ้วน กรุณาเลือกห้องใหม่อีกครั้ง');
@@ -80,20 +106,29 @@ function BookContent() {
       .finally(() => setLoading(false));
   }, [roomTypeId, checkIn, checkOut, guests]);
 
+  const memberTierInfo = member ? MEMBER_TIERS[member.tier] : null;
+  const memberDiscount =
+    roomData && memberTierInfo
+      ? Math.round((roomData.totalPrice * memberTierInfo.discountPercent) / 100)
+      : 0;
+  const finalTotalPrice = roomData ? Math.max(0, roomData.totalPrice - memberDiscount) : 0;
+  const pointsToEarn =
+    memberTierInfo ? Math.floor((finalTotalPrice / 100) * memberTierInfo.pointsPer100) : 0;
+
   // Fetch PromptPay QR whenever PromptPay option or deposit option is selected
   useEffect(() => {
     if (!roomData) return;
     if (paymentOption === 'online_promptpay' || paymentOption === 'pay_at_hotel_deposit') {
       const amount =
         paymentOption === 'pay_at_hotel_deposit'
-          ? Math.round(roomData.totalPrice * 0.5)
-          : roomData.totalPrice;
+          ? Math.round(finalTotalPrice * 0.5)
+          : finalTotalPrice;
       fetch(`/api/promptpay-qr?amount=${amount}&ref=${roomTypeId.toUpperCase()}`)
         .then((r) => r.json())
         .then((d) => setQrDataUrl(d.qrDataUrl || ''))
         .catch(() => {});
     }
-  }, [paymentOption, roomData, roomTypeId]);
+  }, [paymentOption, roomData, roomTypeId, finalTotalPrice]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -135,7 +170,8 @@ function BookContent() {
     }
   };
 
-  const depositAmount = roomData ? Math.round(roomData.totalPrice * 0.5) : 0;
+  const depositAmount = Math.round(finalTotalPrice * 0.5);
+  const currentBookUrl = `/book?roomTypeId=${encodeURIComponent(roomTypeId)}&checkIn=${encodeURIComponent(checkIn)}&checkOut=${encodeURIComponent(checkOut)}&guests=${guests}`;
 
   return (
     <div className="min-h-screen bg-[#FAF8F5] flex flex-col">
@@ -166,6 +202,37 @@ function BookContent() {
 
         {roomData && (
           <form onSubmit={handleSubmit} className="space-y-5">
+            {/* Member Discount Banner or Join CTA */}
+            {member && memberTierInfo ? (
+              <div className="bg-[#FDF6E9] border border-[#EBD5AA] rounded-2xl p-4 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 text-xs sm:text-sm text-[#7C561E]">
+                  <Crown className="w-5 h-5 text-[#B88A44] shrink-0" />
+                  <div>
+                    <strong>{memberTierInfo.label}</strong> ({member.full_name}) · ลดทันที{' '}
+                    <strong>
+                      {memberTierInfo.discountPercent}% (-{formatBaht(memberDiscount)})
+                    </strong>{' '}
+                    และรับ <strong>+{pointsToEarn} แต้ม</strong>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="bg-[#EEF5F3] border border-[#CBE0D9] rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
+                <div className="text-xs text-[#1F4E46] flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 shrink-0" />
+                  <span>
+                    เข้าสู่ระบบหรือสมัครสมาชิกฟรี รับส่วนลดทันที <strong>5% – 15%</strong>!
+                  </span>
+                </div>
+                <Link
+                  href={`/member?next=${encodeURIComponent(currentBookUrl)}`}
+                  className="px-3.5 py-1.5 rounded-xl bg-[#1F4E46] text-white text-xs font-semibold hover:bg-[#163A34]"
+                >
+                  เข้าสู่ระบบ / สมัครสมาชิก
+                </Link>
+              </div>
+            )}
+
             {/* Booking Summary Card */}
             <div className="bg-white rounded-2xl border border-[#E7E2D8] p-4 sm:p-5 flex gap-4 items-center">
               <img
@@ -182,8 +249,15 @@ function BookContent() {
                   {formatThaiDate(checkIn)} – {formatThaiDate(checkOut)} ({roomData.nights} คืน ·{' '}
                   {guests} ท่าน)
                 </div>
-                <div className="text-lg font-bold text-[#1F4E46] mt-1">
-                  ราคารวม {formatBaht(roomData.totalPrice)}
+                <div className="flex items-baseline gap-2 mt-1">
+                  <span className="text-lg font-bold text-[#1F4E46]">
+                    {formatBaht(finalTotalPrice)}
+                  </span>
+                  {memberDiscount > 0 && (
+                    <span className="text-xs text-[#78716C] line-through">
+                      {formatBaht(roomData.totalPrice)}
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
@@ -292,7 +366,7 @@ function BookContent() {
                         <span className="text-xs font-semibold text-[#1F4E46]">จ่ายวันนี้ ฿0</span>
                       </div>
                       <p className="text-xs text-[#57534E] mt-1">
-                        ชำระเต็มจำนวน {formatBaht(roomData.totalPrice)} ด้วยเงินสดหรือ PromptPay
+                        ชำระเต็มจำนวน {formatBaht(finalTotalPrice)} ด้วยเงินสดหรือ PromptPay
                         ที่เคาน์เตอร์ในวันเช็กอิน
                       </p>
                       <div className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg">
@@ -331,7 +405,7 @@ function BookContent() {
                       </div>
                       <p className="text-xs text-[#57534E] mt-1">
                         โอนมัดจำ 50% ผ่าน PromptPay เก็บห้องให้แม้เช็กอินหลัง 18:00 น. ชำระส่วนที่เหลือ{' '}
-                        {formatBaht(roomData.totalPrice - depositAmount)} ที่โรงแรม
+                        {formatBaht(finalTotalPrice - depositAmount)} ที่โรงแรม
                       </p>
                     </div>
                   </div>
@@ -360,7 +434,7 @@ function BookContent() {
                           Option C: จ่ายออนไลน์ด้วย PromptPay QR
                         </span>
                         <span className="text-xs font-semibold text-[#1F4E46]">
-                          {formatBaht(roomData.totalPrice)}
+                          {formatBaht(finalTotalPrice)}
                         </span>
                       </div>
                       <p className="text-xs text-[#57534E] mt-1">
@@ -393,7 +467,7 @@ function BookContent() {
                           Option C: จ่ายออนไลน์ด้วยบัตรเครดิต / เดบิต
                         </span>
                         <span className="text-xs font-semibold text-[#1F4E46]">
-                          {formatBaht(roomData.totalPrice)}
+                          {formatBaht(finalTotalPrice)}
                         </span>
                       </div>
                       <p className="text-xs text-[#57534E] mt-1">
@@ -413,7 +487,7 @@ function BookContent() {
                     {formatBaht(
                       paymentOption === 'pay_at_hotel_deposit'
                         ? depositAmount
-                        : roomData.totalPrice
+                        : finalTotalPrice
                     )}
                   </div>
                   {qrDataUrl && (
@@ -481,9 +555,12 @@ function BookContent() {
             {/* Submit Bar */}
             <div className="bg-white rounded-2xl border border-[#E7E2D8] p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-sm">
               <div className="text-center sm:text-left">
-                <div className="text-xs text-[#78716C]">ยอดรวมทั้งหมด ({roomData.nights} คืน)</div>
+                <div className="text-xs text-[#78716C]">
+                  ยอดสุทธิ ({roomData.nights} คืน
+                  {memberDiscount > 0 ? ` · ลดสมาชิก -${formatBaht(memberDiscount)}` : ''})
+                </div>
                 <div className="text-2xl font-bold text-[#1F4E46]">
-                  {formatBaht(roomData.totalPrice)}
+                  {formatBaht(finalTotalPrice)}
                 </div>
               </div>
               <button

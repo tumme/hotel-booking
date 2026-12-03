@@ -94,6 +94,9 @@ export interface Booking {
   booking_status: BookingStatus;
   source: BookingSource;
   auto_cancel_time: string | null;
+  member_id?: number | null;
+  member_discount?: number;
+  points_earned?: number;
   created_at: string;
   updated_at: string;
   payments?: Payment[];
@@ -104,6 +107,69 @@ export interface StaffSession {
   username: string;
   display_name: string;
   role: 'admin' | 'receptionist';
+}
+
+export type MemberTier = 'silver' | 'gold' | 'platinum';
+
+export interface Member {
+  id: number;
+  member_code: string;
+  full_name: string;
+  phone: string;
+  email: string;
+  tier: MemberTier;
+  points: number;
+  total_stays: number;
+  total_spent: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface MemberSession {
+  id: number;
+  member_code: string;
+  full_name: string;
+  phone: string;
+  tier: MemberTier;
+}
+
+export const MEMBER_TIERS: Record<
+  MemberTier,
+  {
+    label: string;
+    discountPercent: number;
+    pointsPer100: number;
+    minSpent: number;
+    perk: string;
+  }
+> = {
+  silver: {
+    label: 'Silver Member',
+    discountPercent: 5,
+    pointsPer100: 1,
+    minSpent: 0,
+    perk: 'ส่วนลดห้องพัก 5% ทุกการจองตรง · สะสม 1 แต้ม / 100 บาท',
+  },
+  gold: {
+    label: 'Gold Member',
+    discountPercent: 10,
+    pointsPer100: 1.5,
+    minSpent: 10000,
+    perk: 'ส่วนลดห้องพัก 10% · เช็กเอาต์เลทฟรีถึง 13:00 น. · สะสม 1.5 แต้ม / 100 บาท',
+  },
+  platinum: {
+    label: 'Platinum Member',
+    discountPercent: 15,
+    pointsPer100: 2,
+    minSpent: 25000,
+    perk: 'ส่วนลดห้องพัก 15% · เช็กเอาต์เลทฟรีถึง 14:00 น. + Welcome Drink · สะสม 2 แต้ม / 100 บาท',
+  },
+};
+
+export function computeTierForSpent(totalSpent: number): MemberTier {
+  if (totalSpent >= MEMBER_TIERS.platinum.minSpent) return 'platinum';
+  if (totalSpent >= MEMBER_TIERS.gold.minSpent) return 'gold';
+  return 'silver';
 }
 
 export interface HotelSettings {

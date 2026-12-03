@@ -4,13 +4,20 @@ import {
   getAvailableRoomsForDates,
   getBookingById,
   getHolidayPeriods,
+  getMemberById,
   getRoomTypes,
   nowTimestamp,
   query,
   queryOne,
 } from '@/lib/db';
+import { getMemberSession, setMemberSessionCookie } from '@/lib/member-auth';
 import { calculateStayPricing } from '@/lib/pricing';
-import type { PaymentOption, PaymentStatus } from '@/lib/types';
+import {
+  computeTierForSpent,
+  MEMBER_TIERS,
+  type PaymentOption,
+  type PaymentStatus,
+} from '@/lib/types';
 
 export async function POST(req: NextRequest) {
   try {
@@ -69,6 +76,23 @@ export async function POST(req: NextRequest) {
     const holidays = await getHolidayPeriods();
     const pricing = calculateStayPricing(checkIn, checkOut, roomType, holidays);
 
+    // Check active member session to apply member discount & earn points
+    const memberSession = await getMemberSession();
+    const activeMember = memberSession ? await getMemberById(memberSession.id) : null;
+
+    let memberDiscount = 0;
+    let pointsEarned = 0;
+    if (activeMember) {
+      const tierInfo = MEMBER_TIERS[activeMember.tier];
+      memberDiscount = Math.round((pricing.totalPrice * tierInfo.discountPercent) / 100);
+    }
+
+    const finalTotalPrice = Math.max(0, pricing.totalPrice - memberDiscount);
+    if (activeMember) {
+      const tierInfo = MEMBER_TIERS[activeMember.tier];
+      pointsEarned = Math.floor((finalTotalPrice / 100) * tierInfo.pointsPer100);
+    }
+
     let paymentStatus: PaymentStatus = 'unpaid';
     let paidAmount = 0;
     let autoCancelTime: string | null = null;
@@ -83,21 +107,21 @@ export async function POST(req: NextRequest) {
         break;
       case 'pay_at_hotel_deposit':
         paymentStatus = 'partial';
-        paidAmount = Math.round(pricing.totalPrice * 0.5);
+        paidAmount = Math.round(finalTotalPrice * 0.5);
         autoCancelTime = null;
         paymentMethod = 'promptpay';
         paymentNote = 'มัดจำ 50% ยืนยันสิทธิ์เช็กอินหลัง 18:00 น.';
         break;
       case 'online_card':
         paymentStatus = 'paid';
-        paidAmount = pricing.totalPrice;
+        paidAmount = finalTotalPrice;
         autoCancelTime = null;
         paymentMethod = 'online';
         paymentNote = 'ชำระเต็มจำนวนผ่านบัตรเครดิต/เดบิตออนไลน์';
         break;
       case 'online_promptpay':
         paymentStatus = 'paid';
-        paidAmount = pricing.totalPrice;
+        paidAmount = finalTotalPrice;
         autoCancelTime = null;
         paymentMethod = 'promptpay';
         paymentNote = 'ชำระเต็มจำนวนผ่าน PromptPay QR ออนไลน์';
@@ -114,8 +138,9 @@ export async function POST(req: NextRequest) {
         booking_code, room_id, room_type_id, guest_name, guest_phone, guest_email,
         guests_count, special_requests, check_in, check_out, nights, total_price,
         nightly_breakdown, payment_option, payment_status, paid_amount,
-        booking_status, source, auto_cancel_time, created_at, updated_at
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,'confirmed','web',$17,$18,$19)
+        booking_status, source, auto_cancel_time, member_id, member_discount, points_earned,
+        created_at, updated_at
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,'confirmed','web',$17,$18,$19,$20,$21,$22)
       RETURNING id`,
       [
         bookingCode,
@@ -129,12 +154,15 @@ export async function POST(req: NextRequest) {
         checkIn,
         checkOut,
         pricing.nights,
-        pricing.totalPrice,
+        finalTotalPrice,
         JSON.stringify(pricing.breakdown),
         paymentOption,
         paymentStatus,
         paidAmount,
         autoCancelTime,
+        activeMember?.id ?? null,
+        memberDiscount,
+        pointsEarned,
         ts,
         ts,
       ]
@@ -148,6 +176,31 @@ export async function POST(req: NextRequest) {
          VALUES ($1, $2, $3, $4, $5, 'ระบบออนไลน์')`,
         [bookingId, paidAmount, paymentMethod, paymentNote, ts]
       );
+    }
+
+    // Update member points, total stays, total spent, and tier
+    if (activeMember) {
+      const nextSpent = activeMember.total_spent + finalTotalPrice;
+      const nextStays = activeMember.total_stays + 1;
+      const nextPoints = activeMember.points + pointsEarned;
+      const nextTier = computeTierForSpent(nextSpent);
+
+      await query(
+        `UPDATE members
+         SET points = $1, total_stays = $2, total_spent = $3, tier = $4, updated_at = $5
+         WHERE id = $6`,
+        [nextPoints, nextStays, nextSpent, nextTier, ts, activeMember.id]
+      );
+
+      if (nextTier !== activeMember.tier) {
+        await setMemberSessionCookie({
+          id: activeMember.id,
+          member_code: activeMember.member_code,
+          full_name: activeMember.full_name,
+          phone: activeMember.phone,
+          tier: nextTier,
+        });
+      }
     }
 
     const created = await getBookingById(bookingId);

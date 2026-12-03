@@ -166,9 +166,21 @@ export default async function ConfirmationPage({
               </span>
             </div>
             <div className="flex justify-between gap-2">
-              <span className="text-[#57534E]">ราคารวมทั้งหมด</span>
+              <span className="text-[#57534E]">ราคารวมสุทธิ</span>
               <span className="font-bold text-[#1C1917]">{formatBaht(booking.total_price)}</span>
             </div>
+            {(booking.member_discount || 0) > 0 && (
+              <div className="flex justify-between gap-2 text-emerald-700">
+                <span>ส่วนลดสมาชิก</span>
+                <span className="font-semibold">-{formatBaht(booking.member_discount || 0)}</span>
+              </div>
+            )}
+            {(booking.points_earned || 0) > 0 && (
+              <div className="flex justify-between gap-2 text-[#B88A44]">
+                <span>แต้มสะสมที่ได้รับ</span>
+                <span className="font-semibold">+{booking.points_earned} แต้ม</span>
+              </div>
+            )}
             <div className="flex justify-between gap-2">
               <span className="text-[#57534E]">ชำระแล้ว</span>
               <span className="font-semibold text-emerald-700">
